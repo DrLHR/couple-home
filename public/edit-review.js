@@ -3,7 +3,7 @@
 (function (root) {
   const labels = {
     name1:'成员一的名字', name2:'成员二的名字', start:'在一起的第一天', intro:'首页的一句话',
-    name:'宠物名字', stages:'成长阶段和形象', title:'名称', text:'内容', date:'日期',
+    name:'宠物名字', stages:'成长阶段和形象', title:'名称', text:'内容', date:'日期', summary:'概述',
     type:'日程类型', note:'备注', theme:'小窝配色', items:'小窝装饰', layout:'家具位置',category:'自定义分类',star:'收藏状态',
     done:'完成状态', storyId:'关联故事', photoId:'关联照片',
   };
@@ -49,7 +49,7 @@
       }
       case 'story.edit': case 'wish.edit': case 'calendar.edit': case 'anniversary.edit': {
         const [collection,fields]={
-          'story.edit':['stories',['title','date','text']], 'wish.edit':['wishes',['text']],
+          'story.edit':['stories',['title','date','text','summary']], 'wish.edit':['wishes',['text']],
           'calendar.edit':['calendar',['title','date','type','note']], 'anniversary.edit':['anniversaries',['title','date']],
         }[kind];
         const row=state[collection].find(item=>item.id===id);
@@ -62,6 +62,9 @@
     if (kind==='pet.settings') return {name:data.name,stages:LittleDaysPetView.stagesFor({...data,kind:data.petKind})};
     if (kind==='room.decorate') return {theme:data.theme,items:[...data.items].sort(),layout:data.layout||{}};
     if (kind==='idea.done') return {done:data.done??true,storyId:data.storyId||'',photoId:data.photoId||''};
+    // 记录类编辑与最新行同样按 ?? '' 归一化，旧页面没带的新字段不会误报冲突。
+    const recordFields={'story.edit':['title','date','text','summary'],'wish.edit':['text'],'calendar.edit':['title','date','type','note'],'anniversary.edit':['title','date']};
+    if (recordFields[kind]) return Object.fromEntries(recordFields[kind].map(key=>[key,data[key]??'']));
     return data;
   }
   function differences(kind,original,draft,current) {

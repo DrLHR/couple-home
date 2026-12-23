@@ -154,15 +154,15 @@
     const row = state[sections[kind].key].find(record => record.id === id);
     if (!row) return toast('这条记录已被移除。');
     const story = kind === 'story';
-    const expected = story ? { title: row.title, date: row.date, text: row.text } : { text: row.text };
+    const expected = story ? { title: row.title, date: row.date, text: row.text, summary: row.summary || '' } : { text: row.text };
     modal('编辑' + sections[kind].label);
     const html = story
-      ? field('故事日期', 'date', 'date', row.date, 'required') + field('标题', 'title', 'text', row.title, 'required maxlength="40"') +
+      ? field('故事日期', 'date', 'date', row.date, 'required') + field('标题', 'title', 'text', row.title, 'required maxlength="40"') + field('概述', 'summary', 'text', row.summary || '', 'maxlength="80" placeholder="时间线上会显示"') +
         `<label class="form-field">故事内容<textarea name="text" required maxlength="1500">${esc(row.text)}</textarea></label>`
       : field('心愿', 'text', 'text', row.text, 'required maxlength="100"');
     form(html, async data => {
       try {
-        await mutate(kind + '.edit', { id, expected, text: data.get('text'), ...(story ? { title: data.get('title'), date: data.get('date') } : {}) });
+        await mutate(kind + '.edit', { id, expected, text: data.get('text'), ...(story ? { title: data.get('title'), date: data.get('date'), summary: data.get('summary') } : {}) });
       } catch (error) {
         if (error.status === 409 && !error.editConflict) await refreshNow().catch(() => {});
         throw error;
@@ -324,10 +324,21 @@
 
   function render() {
     for (const kind of Object.keys(views)) draw(kind);
+    renderTimeline();
     if (finder) {
       if (currentSearch(finder)) showMatches(finder);
       else dismissSearch();
     }
+  }
+  // 浪漫时间线：每段回忆显示日期、名字和一句概述，最后一条永远是「未完待续」。
+  function renderTimeline() {
+    const stories = [...(state.stories || [])].sort((a, b) => a.date.localeCompare(b.date));
+    const html = stories.length
+      ? '<ol class="love-timeline">' + stories.map(s => '<li class="love-node"><i aria-hidden="true"></i><small class="love-date">' + esc(s.date.replace(/-/g, '.')) + '</small><strong class="love-title">' + esc(s.title) + '</strong>' + (s.summary ? '<small class="love-summary">' + esc(s.summary) + '</small>' : '') + '</li>').join('') +
+        '<li class="love-node love-next"><i aria-hidden="true"></i><strong class="love-title">未完待续……</strong></li></ol>'
+      : '<p class="form-help">时间线还空着，写下第一段回忆，它就会亮起来 ♡</p>';
+    renderContent('#story-timeline', html);
+    renderContent('#home-timeline', html);
   }
   function reset() {
     dismissSearch();
@@ -344,6 +355,7 @@
     if (!Object.hasOwn(views, kind)) return;
     clearFilters(kind);
     draw(kind, id);
+    renderTimeline();
   }
   for (const [kind, config] of Object.entries(sections)) mount(kind, config);
   root.LittleDaysJournal = { render, reset, reveal, search };

@@ -108,7 +108,7 @@ test('settings submit the snapshot from when the form was opened, even after a b
  const {context:c}=fixture();
  let save, operation;
  Object.assign(c,{STANDALONE_MODE:false,form:(_,submit)=>{save=submit;},
-  mutate:(kind,payload)=>{operation={kind,payload};},exportData(){},fullBackupInfo(){},importData(){}});
+  mutate:(kind,payload)=>{operation={kind,payload};},exportData(){},fullBackupInfo(){},importData(){}});c.me.canManagePasswords=true;
  c.document.createElement=()=>({});
  c.$('#modal-content').append=()=>{};
  vm.runInContext(block('function editSettings()', "$('#memory-open').onclick="),c);
