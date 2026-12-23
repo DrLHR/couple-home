@@ -24,7 +24,7 @@ export function openDatabase(dataDir, migrationsDir) {
         raw.prepare('INSERT INTO schema_migrations VALUES (?,?)').run(name, hash);
       });
     }
-    raw.exec("CREATE TABLE IF NOT EXISTS identity_names (slot INTEGER PRIMARY KEY CHECK(slot IN (1,2)), name TEXT NOT NULL); INSERT OR IGNORE INTO identity_names VALUES (1,'成员一'),(2,'成员二');");
+    raw.exec("CREATE TABLE IF NOT EXISTS identity_names (slot INTEGER PRIMARY KEY CHECK(slot IN (1,2)), name TEXT NOT NULL); INSERT OR IGNORE INTO identity_names VALUES (1,'LHR'),(2,'ZYN');");
     return { raw, prepare, batch, transaction, close: () => raw.close() };
   } catch (error) { raw.close(); throw error; }
 
