@@ -18,7 +18,7 @@ test('both members can customize stages and full backups restore them without ch
 test('home settings check both names, the start date and intro without blocking unrelated activity',()=>{
  const home=initialState(now);
  const expected={names:[...home.names],start:home.start,intro:home.intro};
- const save=state=>applyOperation(state,op('settings',{...expected,intro:'每天见面',expected}),bob,now);
+ const save=state=>applyOperation(state,op('settings',{...expected,intro:'每天见面',expected}),alice,now);
  for(const change of [{names:['阿春','我']},{names:['你','阿秋']},{start:'2025-01-01'},{intro:'新家'}]){
    const updated=applyOperation(home,op('settings',{...expected,...change,expected}),alice,now);
    assert.throws(()=>save(updated),e=>e instanceof HomeError&&e.status===409);
