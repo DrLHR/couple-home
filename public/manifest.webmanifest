@@ -1,12 +1,12 @@
 {
-  "name": "我们的小日子 · Couple Home",
-  "short_name": "我们的小日子",
+  "name": "LHR & ZYN · Love Story",
+  "short_name": "LHR & ZYN",
   "lang": "zh-CN",
   "display": "standalone",
   "start_url": "./",
   "scope": "./",
-  "background_color": "#faf6ef",
-  "theme_color": "#faf6ef",
+  "background_color": "#fdf3f4",
+  "theme_color": "#fdf3f4",
   "icons": [
     {"src":"./favicon.svg","sizes":"any","type":"image/svg+xml","purpose":"any"},
     {"src":"./favicon.svg","sizes":"192x192 512x512","type":"image/svg+xml","purpose":"any"}
