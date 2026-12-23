@@ -189,7 +189,7 @@ test('install scope works at a project subpath and only offline root navigations
   const offline=await request(scope);
   assert.equal(offline.status,503);
   assert.equal(offline.headers.get('cache-control'),'no-store');
-  assert.match(await offline.text(),/小屋暂时离线/);
+  assert.match(await offline.text(),/暂时连不上我们的小屋/);
 });
 
 test('annual HTML export escapes text, omits private material and aborts a pending download on logout',async()=>{
