@@ -98,14 +98,16 @@ test('story filters find linked dates, search multiple terms, escape text, and k
 test('search excludes unopened letters without ever touching the sealed body', () => {
   const sealed = { id: 'sealed-id', date: '2026-12-01', author: '未来', openDate: '2099-01-01', locked: true,
     get text() { throw Error('body not available until opening day'); } };
-  const readable = { id: 'public-id', date: '2026-12-02', author: '月亮', text: '一起<散步>' };
+  const readable = { id: 'public-id', date: '2026-12-02', author: '月亮', text: '一起<散步>', subject: '黄昏的散步邀约' };
   const { letter } = fixture({ letters: [sealed, readable] });
   assert.match(letter.html, /2099.01.01/);
   assert.doesNotMatch(letter.html, /data-edit-/);
   letter.search('未来');
   assert.doesNotMatch(letter.html, /sealed-id|public-id/);
   letter.search('月亮');
-  assert.match(letter.html, /一起&lt;散步&gt;/);
+  assert.match(letter.html, /黄昏的散步邀约/);
+  assert.match(letter.html, /data-open-letter/);
+  assert.doesNotMatch(letter.html, /一起/);
   letter.select('sealed');
   assert.equal(letter.query.disabled, true);
   assert.equal(letter.query.value, '');

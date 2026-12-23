@@ -35,7 +35,7 @@
   const actions = [
     ['add-story', '写故事', '记住今天的细节'],
     ['add-photo', '存照片', '一次可以选多张'],
-    ['add-letter', '留悄悄话', '也能写给未来'],
+    ['add-letter', '想给对方的信', '也能写给未来'],
     ['new-wish', '许个愿', '下次一起做'],
     ['add-anniversary', '记个日子', '每年一起庆祝'],
     ['answer-daily', '答今日一问', '两人回答后揭晓'],
