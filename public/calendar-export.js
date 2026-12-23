@@ -94,7 +94,7 @@
         const url = URL.createObjectURL(file);
         setTimeout(() => URL.revokeObjectURL(url), 60000);
         link.href = url;
-        link.download = '我们的小日子-日历-' + month + '.ics';
+        link.download = 'LHR_ZYN LoveStory-我们的日历-' + month + '.ics';
         close();
         toast('已发起下载，请在下载列表中确认。');
       } catch {

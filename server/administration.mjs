@@ -9,6 +9,10 @@ export async function initializeHome(db, names, passwords) {
   if (!Array.isArray(passwords) || passwords.length !== 2) throw new Error('请分别设置两位成员的密码。');
   const hashes = await Promise.all(passwords.map(createPassword));
   const state = initialState(); state.names = names.map(x => x.trim());
+  // 全新小屋预置两个人的故事起点：在一起的日子、相识纪念日和首页的第一句话。
+  state.start = '2026-11-27';
+  state.intro = '2026.10.03 我们相遇，2026.11.27 决定在一起。山海不远，思念很近。';
+  state.anniversaries.push({ id: 'first-met-2026', title: '我们的第一次遇见', date: '2026-10-03' });
   db.transaction(() => {
     if (db.raw.prepare('SELECT COUNT(*) AS n FROM members').get().n || db.raw.prepare('SELECT COUNT(*) AS n FROM room_state').get().n) {
       throw new Error('小屋已初始化，不能重复初始化或覆盖现有记录。需要重设密码时请使用 reset-password。');

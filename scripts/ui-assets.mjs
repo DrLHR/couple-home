@@ -2,7 +2,7 @@
 // Files placed in public/ are never added to these builds automatically.
 export const uiAssets = [
   'style.css', 'garden.css', 'pet-studio.css', 'seasons.css',
-  'pet-view.js', 'room-helpers.js', 'app.js', 'album.js', 'features.js',
+  'pet-view.js', 'room-helpers.js', 'app.js', 'album.js', 'features.js', 'distance.js',
   'journal.js', 'pet-studio.js', 'dashboard.js', 'calendar-export.js', 'edit-review.js',
   'preferences.js', 'photo-tools.js', 'pet-play.js', 'seasons.js',
 ];

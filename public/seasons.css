@@ -7,18 +7,18 @@ body[data-ground=grid]{background-image:linear-gradient(90deg,var(--line) 1px,tr
 body[data-ground=sky]{background-image:radial-gradient(ellipse at 5% 8%,var(--tint),transparent 62%),radial-gradient(ellipse at 100% 85%,color-mix(in srgb,var(--sage) 18%,var(--paper)),transparent 60%);background-attachment:fixed}
 body[data-ground=custom]{background-color:color-mix(in srgb,var(--user-paper) 34%,var(--paper))}
 body[data-mode=dark]{
-  --paper:#1d1b20;--ink:#f7eee7;--card:#2c282f;--muted:#cfc1bf;--line:#544b54;
-  --sage:#a8ddc5;--rose:#ffb6be;--tint:#4a313e;--shadow:0 8px 28px #08050b26
+  --paper:#211a1f;--ink:#f8eef0;--card:#302731;--muted:#d0c0c6;--line:#574a57;
+  --sage:#a8d8c0;--rose:#ffb2c2;--rose-2:#d98ba1;--tint:#4a2d3d;--shadow:0 8px 28px #0b050c26
 }
-body[data-mode=dark][data-palette=sage]{--rose:#9edfc3;--tint:#28453b;--paper:#151e1d;--card:#212e2a;--line:#435952;--muted:#bfd0c7}
-body[data-mode=dark][data-palette=plum]{--rose:#e7b9fc;--tint:#483551;--paper:#211a28;--card:#302639;--line:#5a4866;--muted:#d2c1dc}
+body[data-mode=dark][data-palette=sage]{--rose:#9edfc3;--rose-2:#bfe9d4;--tint:#28453b;--paper:#151e1d;--card:#212e2a;--line:#435952;--muted:#bfd0c7}
+body[data-mode=dark][data-palette=plum]{--rose:#e7b9fc;--rose-2:#f0d0fb;--tint:#483551;--paper:#211a28;--card:#302639;--line:#5a4866;--muted:#d2c1dc}
 [data-mode=dark] :is(.primary,.inline-form button,.calendar-day.selected,.calendar-day.selected i,#toast){color:var(--paper)}
 [data-mode=dark] .batch-drop input::file-selector-button{color:var(--paper)}
 [data-mode=dark] :is(.studio-step,.studio-step:hover){background:var(--paper);color:var(--muted)}
 [data-mode=dark] .studio-step[aria-pressed=true]{background:var(--tint);color:var(--rose)}
 [data-mode=dark] :is(.studio-step b,.pet-stage-editor legend){color:var(--sage)}
 [data-mode=dark] :is(.form-error,.connection-banner,.migration-banner,.login-retry){color:var(--ink);border-color:var(--line);background:var(--tint)}
-[data-mode=dark] .postcard .brand{color:#453229}
+[data-mode=dark] .postcard .brand{color:#4a2e38}
 [data-mode=dark] .hero-art .lake{filter:brightness(.65) saturate(.8)}
 [data-mode=dark] :is(input,textarea)::placeholder{color:var(--muted);opacity:.9}
 .device-settings{width:100%;min-width:0;padding:6px 0 12px;border-bottom:1px dashed var(--line)}

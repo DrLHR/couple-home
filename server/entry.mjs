@@ -51,7 +51,7 @@ export function createEntry({ db, dataDir, origin, setupCode }) {
       }
       if (!empty() || busy) throw new HomeError('小屋已经创建，请使用已有密码登录。', 409);
       busy = true;
-      try { await initializeHome(db, ['成员一', '成员二'], input.passwords); }
+      try { await initializeHome(db, ['LHR', 'ZYN'], input.passwords); }
       finally { busy = false; }
       return input.passwords[0];
     },

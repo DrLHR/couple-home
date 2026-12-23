@@ -1,6 +1,6 @@
 // Home shortcuts use the same forms, permissions and sync queue as each room.
 (function (root) {
-  const palettes = { rose: '玫瑰', sage: '松绿', plum: '暮紫' };
+  const palettes = { rose: '玫瑰', sage: '抹茶', plum: '香芋' };
   const preference = 'little-days:palette';
   function paint(name) {
     document.body.dataset.palette = Object.hasOwn(palettes, name) ? name : 'rose';
@@ -208,7 +208,7 @@
       album: state.photos.length + ' 张照片',
       wishes: state.wishes.filter(x => !x.done).length + ' 个待完成',
       letters: state.letters.length + ' 封信',
-      pet: state.pet.name,
+      distance: (state.pledges || []).length + ' 条约定 · ' + (state.futures || []).length + ' 个未来',
       book: now.slice(0, 7).replace('-', ' 年 ') + ' 月',
     };
     for (const [id, value] of Object.entries(briefs)) $('#brief-' + id).textContent = value;

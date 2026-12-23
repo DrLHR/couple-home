@@ -14,7 +14,7 @@ app.server.listen(port, host, () => {
   if (new URL(app.env.APP_ORIGIN).port === '0') {
     const url = new URL(app.env.APP_ORIGIN); url.port = String(app.server.address().port); app.env.APP_ORIGIN = url.origin;
   }
-  console.log(`我们的小日子已启动：${app.env.APP_ORIGIN}`);
+  console.log(`LHR & ZYN 已启动：${app.env.APP_ORIGIN}`);
   if (!app.db.raw.prepare('SELECT 1 FROM member_passwords LIMIT 1').get()) {
     console.log('首次使用：在网页中设置两位成员的密码，成员一拥有管理员权限。');
     if (app.setupCode) console.log('小屋初始化码（请私下交给创建者）：' + app.setupCode);

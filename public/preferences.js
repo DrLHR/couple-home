@@ -1,6 +1,6 @@
 (function (root) {
   const scheme=root.matchMedia?.('(prefers-color-scheme: dark)') || {matches:false};
-  const defaults={mode:'system',ground:'paper',font:'classic',paint:'#f7ecdf'};
+  const defaults={mode:'system',ground:'paper',font:'classic',paint:'#f8e8ec'};
   const choices={
     mode:{system:'跟随系统',light:'浅色',dark:'深色'},
     ground:{paper:'纯色信纸',dots:'星点',grid:'方格',sky:'晨雾',custom:'自选底色'},
@@ -40,7 +40,7 @@
     body.style.setProperty('--user-paper',appearance.paint);
     document.documentElement.style.colorScheme=body.dataset.mode;
     const meta=$('meta[name="theme-color"]');
-    if(meta)meta.content=dark?'#211e24':'#faf6ef';
+    if(meta)meta.content=dark?'#221d23':'#fdf3f4';
   }
   paint();
   scheme.addEventListener?.('change',paint);
@@ -85,7 +85,7 @@
       '<button type="button" class="text-button" id="reset-look">恢复默认外观</button>'+
       '<label class="form-field">生日和纪念日 · 首页提醒<select id="remind-days">'+steps.map(n=>
         '<option value="'+n+'" '+(n===lead()?'selected':'')+'>'+(n===-1?'关闭':n===0?'只在当天':'提前 '+n+' 天')+'</option>').join('')+'</select></label>'+
-      '<p class="form-help">外观仅在本设备生效。提醒按当前成员保存在这台设备。需要手机通知时，可在双人日历导出时附带提醒，再导入系统日历。</p>'+installation();
+      (me?.canManagePasswords?'<p class="form-help">外观仅在本设备生效。提醒按当前成员保存在这台设备。需要手机通知时，可在双人日历导出时附带提醒，再导入系统日历。</p>':'')+installation();
     options.querySelector('#settings-logout').before(box);
     function update() {
       paint();

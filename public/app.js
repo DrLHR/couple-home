@@ -92,7 +92,7 @@ window.addEventListener('little-days-page-change',loadPagesPhotos);
 let photoScrollFrame=0;function schedulePhotoLoad(){if(!PAGES_MODE||!ready||photoScrollFrame)return;photoScrollFrame=requestAnimationFrame(()=>{photoScrollFrame=0;loadPagesPhotos()})}
 window.addEventListener('scroll',schedulePhotoLoad,{passive:true});window.addEventListener('resize',schedulePhotoLoad,{passive:true});$('#modal').addEventListener('scroll',schedulePhotoLoad,{passive:true});
 
-const empty=()=>({v:2,names:['你','我'],start:'',intro:'',stories:[],photos:[],wishes:[],letters:[],anniversaries:[],moods:{},pet:{name:'团团',kind:'cat',color:'cream',bornAt:Date.now(),updatedAt:Date.now(),fullness:75,happiness:80,energy:85,xp:0,sleepingUntil:0,careLog:[]}});
+const empty=()=>({v:2,names:['你','我'],start:'',intro:'',stories:[],photos:[],wishes:[],letters:[],anniversaries:[],pledges:[],futures:[],distanceTips:[],moods:{},pet:{name:'团团',kind:'cat',color:'cream',bornAt:Date.now(),updatedAt:Date.now(),fullness:75,happiness:80,energy:85,xp:0,sleepingUntil:0,careLog:[]}});
 let state=empty(),me=null,members=[],revision=-1,ready=false,loginRequired=false,pending=0,polling=false,received=0,requestId=0,queue=Promise.resolve(),toastTimer;
 let syncTag='',syncFailures=0,nextSyncAt=0;
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -315,7 +315,7 @@ function render(){
  globalThis.LittleDaysSeasons?.render();
  renderAlbum();
  renderMemberStatus();
- renderPet();loadPagesPhotos();renderBackupReminder();checkMigration();if(typeof renderTogether==='function'&&window.LITTLE_DAYS_FEATURES_READY)renderTogether();
+ renderPet();loadPagesPhotos();renderBackupReminder();checkMigration();if(typeof renderTogether==='function'&&window.LITTLE_DAYS_FEATURES_READY)renderTogether();if(typeof renderDistance==='function'&&window.LITTLE_DAYS_DISTANCE_READY)renderDistance();
 }
 function petArt(p){return LittleDaysPetView.art(p)}
 let petLook='';function renderPet(){
@@ -384,7 +384,13 @@ document.querySelectorAll('[data-care]').forEach(b=>b.onclick=async()=>{if(!need
 function editSettings(){
  if(!needReady())return;
  const expected={names:[...state.names],start:state.start,intro:state.intro};
- modal('布置我们的小屋');form(field(roleLabel(1)+'的名字','name1','text',state.names[0],'required maxlength="15"')+field(roleLabel(2)+'的名字','name2','text',state.names[1],'required maxlength="15"')+field('在一起的第一天','start','date',state.start,`max="${today()}"`)+field('首页的一句话','intro','text',state.intro,'maxlength="100" placeholder="一起吃过的饭、看过的落日……"')+'<p class="form-help">这些内容会同步到你们的云端小屋。两人各自的心情，会分开记录。</p>',async d=>{await mutate('settings',{expected,names:[d.get('name1'),d.get('name2')],start:d.get('start'),intro:d.get('intro')});close();toast('小屋更像你们的家了 ♡')});const div=document.createElement('div');div.className='backup-actions';div.innerHTML='<button class="outline" id="export">导出可读回忆 ↓</button><button class="outline" id="full-backup">下载完整备份 ↓</button><button class="outline" id="import">导入回忆 ↑</button><button class="outline" id="show-account">双人设置 ↗</button>';$('#modal-content').append(div);$('#export').onclick=exportData;$('#full-backup').onclick=fullBackupInfo;$('#import').onclick=importData;$('#show-account').onclick=()=>{if(requestModalClose())accountInfo()};if(STANDALONE_MODE)window.LittleDaysEntry?.attachSettings();globalThis.LittleDaysDashboard?.settings()}
+ // 名字、在一起的第一天和首页的一句话只有管理员能改；另一位打开时直接不显示这些字段。
+ const owner=me?.canManagePasswords;
+ modal('布置我们的小屋');
+ const fields=owner?field(roleLabel(1)+'的名字','name1','text',state.names[0],'required maxlength="15"')+field(roleLabel(2)+'的名字','name2','text',state.names[1],'required maxlength="15"')+field('在一起的第一天','start','date',state.start,`max="${today()}"`)+field('首页的一句话','intro','text',state.intro,'maxlength="100" placeholder="一起吃过的饭、看过的落日……"')+'<p class="form-help">这些内容会同步到你们的云端小屋。两人各自的心情，会分开记录。</p>':null;
+ const save=async d=>{await mutate('settings',{expected,names:[d.get('name1'),d.get('name2')],start:d.get('start'),intro:d.get('intro')});close();toast('小屋更像你们的家了 ♡')};
+ if(owner)form(fields,save);
+ const div=document.createElement('div');div.className='backup-actions';div.innerHTML='<button class="outline" id="export">导出可读回忆 ↓</button><button class="outline" id="full-backup">下载完整备份 ↓</button><button class="outline" id="import">导入回忆 ↑</button><button class="outline" id="show-account">双人设置 ↗</button>';$('#modal-content').append(div);$('#export').onclick=exportData;$('#full-backup').onclick=fullBackupInfo;$('#import').onclick=importData;$('#show-account').onclick=()=>{if(requestModalClose())accountInfo()};if(STANDALONE_MODE)window.LittleDaysEntry?.attachSettings();globalThis.LittleDaysDashboard?.settings()}
 $('#memory-open').onclick=()=>globalThis.LittleDaysJournal?.search();
 $('#settings').onclick=editSettings;$('#edit-names').onclick=editSettings;
 const logoutHome=async()=>{try{await api('/api/auth',{method:'DELETE'});const external=me?.loginMethod==='chatgpt';forgetDevice();showLogin('已退出登录。');if(external){location.assign(new URL('/signout-with-chatgpt?return_to=%2F',location.origin).href)}else location.reload()}catch(e){toast(e.message)}};
@@ -393,7 +399,7 @@ async function managePasswords(){if(!me?.canManagePasswords)return;modal('为两
 function passwordForm(slot){close();modal(roleLabel(slot)+' · '+state.names[slot-1]+'的密码');form(field('新的登录密码','password','password','','required minlength="6" maxlength="128" autocomplete="new-password"')+field('再输入一次','confirmation','password','','required minlength="6" maxlength="128" autocomplete="new-password"')+'<p class="form-help">至少 6 个字符。修改后，对应身份之前的登录会退出；回忆和宠物继续保留。</p>',async d=>{if(d.get('password')!==d.get('confirmation'))throw new Error('两次密码不一样，请再确认一下。');await api('/api/passwords',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slot,password:d.get('password')})});$('#active-form').reset();close();if(STANDALONE_MODE&&slot===me.slot)showLogin('密码已修改，请使用新密码重新登录。');else toast(roleLabel(slot)+'的密码已设置好 ♡')});$('#active-form button[type="submit"]').textContent='保存密码 ♡'}
 $('#key-login-form').onsubmit=async e=>{e.preventDefault();const button=$('#key-login-button');button.disabled=true;$('#login-note').textContent='正在为你打开小屋……';showConnectionRetry(false);try{const login=await api('/api/auth',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slot:Number($('#login-slot').value),password:$('#home-password').value,remember:$('#remember-device').checked})});loginRequired=false;if(PAGES_MODE){if(!login.token)throw new Error('登录通道尚未准备好，请稍后重试。');pagesToken=login.token;if($('#remember-device').checked){try{localStorage.setItem(DEVICE_KEY,JSON.stringify({token:login.token,expiresAt:login.expiresAt}))}catch{toast('此浏览器无法记住登录，当前页面仍可使用。')}}else try{localStorage.removeItem(DEVICE_KEY)}catch{}}$('#home-password').value='';$('#home-password').type='password';$('#password-visibility').textContent='显示';$('#password-visibility').setAttribute('aria-pressed','false');await refreshNow();toast('欢迎回家 ♡')}catch(err){$('#login-note').textContent=err.message;showConnectionRetry(!!err.connection)}finally{button.disabled=false}};
 $('#password-visibility').onclick=()=>{const input=$('#home-password'),shown=input.type==='password';input.type=shown?'text':'password';$('#password-visibility').textContent=shown?'隐藏':'显示';$('#password-visibility').setAttribute('aria-pressed',String(shown))};
-$('#add-story').onclick=()=>{if(!needReady())return;modal('记下一个心动瞬间');form(field('这一天','date','date',today(),'required')+field('给回忆起个名字','title','text','','required maxlength="40" placeholder="第一次一起看海"')+'<label class="form-field">想记住的细节<textarea name="text" maxlength="1500" required placeholder="那天的天气、对方说的话，还有你的心情……"></textarea></label>',async d=>{await mutate('story.add',{...Object.fromEntries(d),id:uid()});close();toast('一段回忆，已经为两个人收藏好了')},'story')};
+$('#add-story').onclick=()=>{if(!needReady())return;modal('记下一个心动瞬间');form(field('这一天','date','date',today(),'required')+field('给回忆起个名字','title','text','','required maxlength="40" placeholder="第一次一起看海"')+field('给回忆加一句概述','summary','text','','maxlength="80" placeholder="时间线上会显示，一句带过就好"')+'<label class="form-field">想记住的细节<textarea name="text" maxlength="1500" required placeholder="那天的天气、对方说的话，还有你的心情……"></textarea></label>',async d=>{await mutate('story.add',{...Object.fromEntries(d),id:uid()});close();toast('一段回忆，已经为两个人收藏好了')},'story')};
 $('#add-anniversary').onclick=()=>globalThis.LittleDaysDashboard?.editDate();
 document.querySelectorAll('[data-mood]').forEach(b=>b.onclick=async()=>{if(!needReady())return;try{await mutate('mood',{mood:b.dataset.mood});toast('今天的心情，对方也能看到啦')}catch(e){toast(e.message)}});
 
@@ -457,7 +463,7 @@ function confirmRemoval(kind,id) {
  let summary=row.title||row.caption||'这张照片',linked='';
  if(key==='stories'){
   const links=(state.dateIdeas||[]).filter(item=>item.storyId===id).map(item=>item.id).sort();
-  payload.expected={title:row.title,date:row.date,text:row.text,links};
+  payload.expected={title:row.title,date:row.date,text:row.text,summary:row.summary||'',links};
   if(links.length)linked='这也会解除与 '+links.length+' 次约会的关联。';
  }else if(key==='wishes'){
   payload.expected={text:row.text,done:row.done};
@@ -523,7 +529,7 @@ async function blobData(blob){return new Promise((ok,fail)=>{const r=new FileRea
 function fullBackupInfo(){
  if(!needReady()||!requestModalClose())return;
  if(!me?.canManagePasswords){modal('下载完整备份',STANDALONE_MODE?'<p class="form-help">完整备份由管理员下载，包含全部记录、照片和宠物状态。请管理员使用自己的密码登录后下载。</p>':`<p class="form-help">完整备份由管理员下载，包含全部记录、照片和宠物状态。请管理员进入原站后操作。</p><a class="primary" href="${ownerSignIn}" target="_top">我是管理员 →</a>`);return}
- modal('把我们的小日子，好好收藏','<p class="form-help">将全部回忆、纪念日、心愿、心情、宠物状态和云端照片保存为一个 JSON 文件。照片包含在文件中，不是失效后无法打开的网址。</p><p class="form-help"><strong>也包含未到期未来信的原文和未揭晓的双人问答。</strong>完整备份仅由管理员下载。备份文件可以直接阅读，请保存在自己的设备或私人网盘，不要公开分享。登录密码与会话凭证不会导出。</p><p class="form-help">整理期间请保持页面打开，照片较多时需要等待。超过 1GB 的文件当前无法通过网页导入，请联系部署者使用服务器快照或云端备份。下载后可通过「导入回忆」合并文字和照片；选择备份文件后，可预览并选择合并回忆，或由管理员恢复文字、心情和宠物状态。照片始终合并保留。</p><button class="primary" id="download-full-backup">下载完整备份 ↓</button><p class="form-help" id="backup-progress" role="status" aria-live="polite"></p>');
+ modal('把我们的每一天，好好收藏','<p class="form-help">将全部回忆、纪念日、心愿、心情、宠物状态和云端照片保存为一个 JSON 文件。照片包含在文件中，不是失效后无法打开的网址。</p><p class="form-help"><strong>也包含未到期未来信的原文和未揭晓的双人问答。</strong>完整备份仅由管理员下载。备份文件可以直接阅读，请保存在自己的设备或私人网盘，不要公开分享。登录密码与会话凭证不会导出。</p><p class="form-help">整理期间请保持页面打开，照片较多时需要等待。超过 1GB 的文件当前无法通过网页导入，请联系部署者使用服务器快照或云端备份。下载后可通过「导入回忆」合并文字和照片；选择备份文件后，可预览并选择合并回忆，或由管理员恢复文字、心情和宠物状态。照片始终合并保留。</p><button class="primary" id="download-full-backup">下载完整备份 ↓</button><p class="form-help" id="backup-progress" role="status" aria-live="polite"></p>');
  $('#download-full-backup').onclick=downloadFullBackup;
 }
 async function downloadFullBackup(){
@@ -541,7 +547,7 @@ async function downloadFullBackup(){
    backup.photos.push({...p,data:await blobData(new Blob([blob],{type:'image/jpeg'}))});
   }
   progress.textContent='正在生成备份文件……';
-  const file=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}),tooLarge=file.size>1024*1024*1024,url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=`我们的小日子-完整备份-${today()}.json`;document.body.append(a);a.click();a.remove();const download=document.createElement('a');download.href=url;download.download=a.download;download.className='outline';download.textContent='未弹出下载？点此保存文件 ↓';progress.after(download);const confirmed=document.createElement('button');confirmed.className='text-button';confirmed.textContent='我已确认文件保存成功 ✓';download.after(confirmed);confirmed.onclick=()=>{try{localStorage.setItem('little-days-last-backup',JSON.stringify({at:Date.now(),revision:snapshot.revision,photos:photos.length,records:backupRecordCount(backup)}))}catch{}renderBackupReminder();confirmed.disabled=true;confirmed.textContent='已记录本设备备份时间 ✓'};if(navigator.canShare&&typeof File!=='undefined'){const mobileFile=new File([file],a.download,{type:'application/json'});if(navigator.canShare({files:[mobileFile]})){const share=document.createElement('button');share.className='text-button';share.textContent='保存到手机文件或网盘 ↗';download.after(share);share.onclick=()=>navigator.share({files:[mobileFile]}).catch(()=>{})}}$('#modal').addEventListener('close',()=>URL.revokeObjectURL(url),{once:true});
+  const file=new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}),tooLarge=file.size>1024*1024*1024,url=URL.createObjectURL(file),a=document.createElement('a');a.href=url;a.download=`LHR_ZYN LoveStory-完整备份-${today()}.json`;document.body.append(a);a.click();a.remove();const download=document.createElement('a');download.href=url;download.download=a.download;download.className='outline';download.textContent='未弹出下载？点此保存文件 ↓';progress.after(download);const confirmed=document.createElement('button');confirmed.className='text-button';confirmed.textContent='我已确认文件保存成功 ✓';download.after(confirmed);confirmed.onclick=()=>{try{localStorage.setItem('little-days-last-backup',JSON.stringify({at:Date.now(),revision:snapshot.revision,photos:photos.length,records:backupRecordCount(backup)}))}catch{}renderBackupReminder();confirmed.disabled=true;confirmed.textContent='已记录本设备备份时间 ✓'};if(navigator.canShare&&typeof File!=='undefined'){const mobileFile=new File([file],a.download,{type:'application/json'});if(navigator.canShare({files:[mobileFile]})){const share=document.createElement('button');share.className='text-button';share.textContent='保存到手机文件或网盘 ↗';download.after(share);share.onclick=()=>navigator.share({files:[mobileFile]}).catch(()=>{})}}$('#modal').addEventListener('close',()=>URL.revokeObjectURL(url),{once:true});
   progress.textContent=`已发起下载：${photos.length} 张照片及全部记录。请在浏览器下载列表中确认文件已保存。`+(tooLarge?' 备份超过 1GB，网页暂时不能导入，请联系部署者使用服务器快照或云端备份。':'');toast(tooLarge?'备份超过 1GB，网页暂时不能导入。':'完整备份已生成，请确认下载保存成功 ♡');
  }catch(e){progress.textContent=e.message||'备份没有完成，请重试。'}finally{button.disabled=false;$('#close-modal').disabled=false;$('#modal').dataset.busy='0'}
 }
@@ -560,7 +566,7 @@ async function exportData(){
    backup.photos.push({...p,data:await blobData(new Blob([blob],{type:'image/jpeg'}))});
   }
   const link=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(backup,null,2)],{type:'application/json'}));
-  link.href=url;link.download=`我们的小日子-回忆-${today()}.json`;link.className='outline';link.textContent='点击保存回忆文件 ↓';
+  link.href=url;link.download=`LHR_ZYN LoveStory-回忆-${today()}.json`;link.className='outline';link.textContent='点击保存回忆文件 ↓';
   note.textContent='回忆文件已生成，请在下载列表中确认保存成功。未到期的未来信继续留在云端。';note.append(link);link.click();
   dialog.addEventListener('close',()=>URL.revokeObjectURL(url),{once:true});
  }catch(error){note.textContent=error.message||'导出没有完成，请稍后重试。'}finally{button.disabled=false;dialog.dataset.busy='0'}
@@ -603,7 +609,7 @@ function importConfirm(data,isLegacy=false){
  }catch(e){note.textContent=e.message+' 已上传的照片会保留，重试不会重复导入。';btn.disabled=false}finally{$('#modal').dataset.busy='0'}};
 }
 function importData(){if(!requestModalClose())return;const input=document.createElement('input');input.type='file';input.accept='.json,application/json';input.onchange=async()=>{const f=input.files[0];if(!f)return;if(f.size>1024*1024*1024){toast('备份超过 1GB，当前浏览器无法导入。请保留文件并联系管理员迁移。');return}try{const data=JSON.parse(await f.text());if(![1,2].includes(data.v))throw new Error();importConfirm(data)}catch{toast('这份文件不是有效的小屋备份。')}};input.click()}
-function backupRecordCount(data){return ['stories','letters','wishes','anniversaries','dateIdeas','calendar','coupons'].reduce((n,k)=>n+(data[k]?.length||0),0)+Object.keys(data.moods||{}).length+Object.keys(data.daily||{}).length}
+function backupRecordCount(data){return ['stories','letters','wishes','anniversaries','dateIdeas','calendar','coupons','pledges','futures','distanceTips','topics'].reduce((n,k)=>n+(data[k]?.length||0),0)+Object.keys(data.moods||{}).length+Object.keys(data.daily||{}).length}
 function renderBackupReminder(){const el=$('#backup-reminder-text');if(!el)return;let last=null;try{last=JSON.parse(localStorage.getItem('little-days-last-backup')||'null')}catch{}const changes=last?Math.max(0,state.photos.length-last.photos)+Math.max(0,backupRecordCount(state)-last.records):0;el.textContent=!last?'还没有确认过备份，把珍贵的小日子多留一份吧。':`本设备上次确认备份：${new Date(last.at).toLocaleDateString('zh-CN')}${Date.now()-last.at>7*86400000||changes>=10?' · 最近又有了新回忆，记得更新备份 ♡':''}`}
 $('#backup-reminder-button').onclick=fullBackupInfo;
 $('#pet-duet').onclick=async()=>{if(!needReady())return;const button=$('#pet-duet');button.disabled=true;try{await mutate('pet.duet',{});toast(state.pet.duet?'邀请已送出，等另一位在 5 分钟内回应 ♡':'两份陪伴，小家伙都收到啦 ♡')}catch(e){toast(e.message)}finally{button.disabled=false}};
@@ -612,7 +618,7 @@ function recoveryResult(code,title='请收好新的恢复码'){
  code=recoveryDisplay(code);
  modal(title,`<p class="form-help">恢复码相当于这位成员的备用钥匙，只显示这一次，请私下保存。旧码已经失效；不要把它放进公开仓库或发到群里。</p><code class="recovery-code">${esc(code)}</code><div class="backup-actions"><button class="outline" id="copy-recovery">复制恢复码</button><button class="outline" id="save-recovery">下载到文件 ↓</button></div>`);
  $('#copy-recovery').onclick=async()=>{try{await navigator.clipboard.writeText(code);toast('恢复码已复制，请妥善保管')}catch{toast('请长按上方恢复码手动复制')}};
- $('#save-recovery').onclick=()=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob(['我们的小日子 · 个人恢复码\n'+code+'\n请私下保存，每次使用后换成新码。'],{type:'text/plain;charset=utf-8'}));a.href=url;a.download='小屋-个人恢复码.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)};
+ $('#save-recovery').onclick=()=>{const a=document.createElement('a'),url=URL.createObjectURL(new Blob(['LHR & ZYN · 个人恢复码\n'+code+'\n请私下保存，每次使用后换成新码。'],{type:'text/plain;charset=utf-8'}));a.href=url;a.download='LHR_ZYN LoveStory-个人恢复码.txt';document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000)};
 }
 async function generateRecoveryCode(slot){if(!confirm('生成新恢复码后，这位成员的旧恢复码会失效。请在显示后立即保存。'))return;try{const result=await api('/api/recovery',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slot})});close();recoveryResult(result.code,roleLabel(slot)+'的个人恢复码')}catch(e){toast(e.message)}}
 $('#forgot-password').onclick=()=>{

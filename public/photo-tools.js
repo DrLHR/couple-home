@@ -66,7 +66,7 @@
       const link=document.createElement('a'), url=URL.createObjectURL(blob);
       setTimeout(()=>URL.revokeObjectURL(url),60000);
       link.href=url;
-      link.download='我们的小日子-'+id+'.jpg';
+      link.download='LHR_ZYN LoveStory-'+id+'.jpg';
       document.body.append(link);
       try { link.click(); } finally { link.remove(); }
       toast('已发起下载，请在下载列表中确认。');

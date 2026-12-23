@@ -451,8 +451,8 @@ test('first-run password setup and administrator-owned identity names', async t 
   await start();
   await t.test('empty homes expose first-run status and neutral member labels without leaking setup secrets', async () => {
     const status = await (await call('/api/entry')).json();
-    assert.deepEqual(status, { setupRequired: true, requiresSetupCode: false, identityNames: ['成员一', '成员二'] });
-    const html = await (await call('/')).text(); assert.ok(html.includes('/entry.js')); assert.ok(html.includes('id="entry-help"')); assert.ok(html.includes('>成员一</option>')); assert.ok(!html.includes('成员一 · 管理员')); assert.ok(!html.includes('老大'));
+    assert.deepEqual(status, { setupRequired: true, requiresSetupCode: false, identityNames: ['LHR', 'ZYN'] });
+    const html = await (await call('/')).text(); assert.ok(html.includes('/entry.js')); assert.ok(html.includes('id="entry-help"')); assert.ok(html.includes('>LHR</option>')); assert.ok(!html.includes('成员一 · 管理员')); assert.ok(!html.includes('老大'));
   });
   await t.test('incorrect confirmation, weak passwords and foreign origins cannot create a home', async () => {
     assert.equal((await call('/api/setup', { method: 'POST', body: setup, source: 'https://evil.test' })).status, 403);
@@ -466,7 +466,7 @@ test('first-run password setup and administrator-owned identity names', async t 
     cookie1 = response.headers.get('set-cookie').split(';')[0];
     const home = await (await call('/api/home', { cookie: cookie1 })).json();
     assert.equal(home.me.canManagePasswords, true); assert.equal(home.me.slot, 1);
-    assert.deepEqual(home.identityNames, ['成员一', '成员二']); assert.deepEqual(home.state.names, ['成员一', '成员二']);
+    assert.deepEqual(home.identityNames, ['LHR', 'ZYN']); assert.deepEqual(home.state.names, ['LHR', 'ZYN']);
     const partner = await call('/api/auth', { method: 'POST', body: { slot: 2, password: password2 } }); assert.equal(partner.status, 200);
     cookie2 = partner.headers.get('set-cookie').split(';')[0];
     assert.equal((await (await call('/api/home', { cookie: cookie2 })).json()).me.canManagePasswords, false);
@@ -480,7 +480,7 @@ test('first-run password setup and administrator-owned identity names', async t 
     const renamed = await call('/api/identities', { method: 'PUT', body: { identityNames: ['小太阳', '小月亮'] }, cookie: cookie1 }); assert.equal(renamed.status, 200);
     assert.deepEqual((await (await call('/api/entry')).json()).identityNames, ['小太阳', '小月亮']);
     const home = await (await call('/api/home', { cookie: cookie2 })).json();
-    assert.deepEqual(home.identityNames, ['小太阳', '小月亮']); assert.deepEqual(home.state.names, ['成员一', '成员二']);
+    assert.deepEqual(home.identityNames, ['小太阳', '小月亮']); assert.deepEqual(home.state.names, ['LHR', 'ZYN']);
     assert.equal(home.me.slot, 2); assert.equal(home.me.canManagePasswords, false);
   });
   await t.test('custom identities survive restart and first-run setup stays closed', async () => {

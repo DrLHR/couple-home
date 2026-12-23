@@ -2,7 +2,7 @@
 (function (root) {
   const picker=$('#report-year'), strip=$('#season-strip');
   const dayOf=at=>Number.isFinite(at)&&at>=0&&at<253402271999999?new Date(at+8*3600000).toISOString().slice(0,10):'';
-  const labels={stories:'故事',photos:'照片',wishes:'心愿达成',daily:'揭晓问答',dates:'日程',coupons:'小券兑现',care:'照顾记录'};
+  const labels={stories:'故事',photos:'照片',wishes:'心愿达成',daily:'揭晓问答',dates:'日程',coupons:'小券兑现'};
   const addPhoto=p=>'<img loading="lazy" data-photo-id="'+esc(p.id)+'" src="'+photoSource(p.id)+'" alt="'+esc(p.caption||'我们的回忆')+'">';
   const story=s=>'<article class="answer-note"><small>'+esc(s.date)+'</small><h4>'+esc(s.title)+'</h4><p>'+esc(s.text)+'</p></article>';
   function onThisDay(day) {
@@ -64,7 +64,6 @@
     for (const p of state.photos) add(dayOf(p.created_at));
     for (const w of state.wishes) if(w.done)add(dayOf(w.completedAt));
     for (const c of state.coupons||[]) if(c.status==='redeemed')add(dayOf(c.redeemedAt));
-    for (const log of state.pet.careLog) add(dayOf(log.at));
     for (const [day,row] of Object.entries(state.daily||{})) if(row.revealed)add(day);
     return [...set].sort().reverse();
   }
@@ -75,7 +74,6 @@
     data.dates=data.dates.filter(row=>row.date<=end);
     data.wishes=data.wishes.filter(row=>dayOf(row.completedAt)<=end);
     data.coupons=data.coupons.filter(row=>dayOf(row.redeemedAt)<=end);
-    data.care=data.care.filter(row=>dayOf(row.at)<=end);
     data.daily=data.daily.filter(([day])=>day<=end);
     const months=Array(12).fill(0);
     const count=date=>{if (date && date<=end && date.startsWith(year)) months[Number(date.slice(5,7))-1]++};
@@ -83,7 +81,6 @@
     for (const p of data.photos) count(dayOf(p.created_at));
     for (const w of data.wishes) count(dayOf(w.completedAt));
     for (const c of data.coupons) count(dayOf(c.redeemedAt));
-    for (const log of data.care) count(dayOf(log.at));
     for (const [day] of data.daily) count(day);
     const active=months.filter(Boolean).length;
     const text=Object.keys(labels).map(key=>labels[key]+' '+data[key].length).join(' · ');
@@ -108,7 +105,7 @@
     }).join('');
     renderContent('#annual-report','<p class="report-intro">'+headline+'</p><p>'+text+'</p>'+
       (active?'<div class="year-bars" role="group" aria-label="按月查看记录">'+chart+'</div>':'')+
-      '<small>点月份看当月回忆。按上传日统计照片，日程含已到的生日和纪念日，照顾记录只统计最近保留的 100 条。</small>');
+      '<small>点月份看当月回忆。按上传日统计照片，日程含已到的生日和纪念日。</small>');
     $('#preview-year').disabled=!active;
     for(const btn of document.querySelectorAll('[data-book-month]'))btn.onclick=()=>{
       $('#memory-month').value=btn.dataset.bookMonth;

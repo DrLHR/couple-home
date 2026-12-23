@@ -23,7 +23,7 @@ const template = await readFile(resolve(root, 'app/home.html'), 'utf8');
 let html = mapUIAssets(template, (tag, name) => name === 'app.js'
   ? '<script src="/entry.js" defer></script>' + tag : tag);
 html = html.replace(/<a class="owner-login-link"[^>]*>.*?<\/a>/, '')
-  .replace('首次入住？管理员先进入「双人设置」，为两位成员设置密码。', '<span id="entry-help">首次使用可以直接在这里设置密码。</span>')
+  .replace('第一次来？管理员先设置好两位成员的密码，小屋就是你们的啦。', '<span id="entry-help">首次使用可以直接在这里设置密码。</span>')
   .replace('<head>', '<head><script>window.LITTLE_DAYS_STANDALONE=true;</script>');
 if (!html.includes('id="entry-help"') || !html.includes('src="/entry.js"')) throw new Error('首次设置入口模板未正确生成。');
 await writeFile(resolve(output, 'public/index.html'), html);
