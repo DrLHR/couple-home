@@ -17,6 +17,12 @@ reviewState.names = ['小月', '小林'];
 reviewState.start = demoDay.slice(0, 4) + '-01-01';
 reviewState.intro = '等你一起，把平凡的日子收藏成喜欢的样子。';
 reviewState.pet.xp = 350;
+reviewState.pledges = [{ id: 'demo-pledge-0001', text: '睡前一定要说晚安', by: 1, createdAt: Date.now(), done: false }];
+reviewState.futures = [{ id: 'demo-future-0001', text: '以后在同一个城市醒来', by: 2, createdAt: Date.now(), done: false }];
+reviewState.distanceTips = [{ id: 'demo-tip-000001', text: '视频的时候一起吃饭，就像同桌一样', by: 1, createdAt: Date.now(), done: false },
+  { id: 'demo-tip-000002', text: '分享日常随手拍的照片，让对方看到你的今天', by: 2, createdAt: Date.now(), done: false }];
+reviewState.topics = [{ id: 'demo-topic-000001', text: '我们以后的家，要不要留一面照片墙', by: 1, createdAt: Date.now(), done: false },
+  { id: 'demo-topic-000002', text: '那件一直想聊却被日常打断的事', by: 2, createdAt: Date.now(), done: false }];
 
 function reviewMember(slot = reviewSlot) {
   return { userId: 'demo-' + slot, slot, displayName: reviewState.names[slot - 1], photoIds: [...reviewPhotos.keys()] };
@@ -26,9 +32,9 @@ function demoOperation(kind, payload, slot = 1) {
 }
 const oldDay = String(Number(demoDay.slice(0,4)) - 4) + demoDay.slice(4);
 if (new Date(oldDay).toISOString().startsWith(oldDay))
-  demoOperation('story.add',{id:crypto.randomUUID(),date:oldDay,title:'第一次交换明信片',text:'那天我们在小邮局各写了一句话，约好每年都来这里。'});
+  demoOperation('story.add',{id:crypto.randomUUID(),date:oldDay,title:'第一次交换明信片',summary:'我们用一张明信片，把想念寄给了彼此',text:'那天我们在小邮局各写了一句话，约好每年都来这里。'});
 demoOperation('calendar.add',{id:crypto.randomUUID(),date:futureDay,title:'团团的生日',type:'birthday',note:'一起准备一份小惊喜。'});
-demoOperation('story.add',{id:crypto.randomUUID(),date:demoDay,title:'一起走过的小街',text:'晚风很轻，你说下次还想一起再走一遍。'});
+demoOperation('story.add',{id:crypto.randomUUID(),date:demoDay,title:'一起走过的小街',summary:'小街不长，我们走得很慢很慢',text:'晚风很轻，你说下次还想一起再走一遍。'});
 demoOperation('idea.add',{id:crypto.randomUUID(),text:'找一家安静的小书店，交换一本想让对方读的书'});
 demoOperation('idea.add',{id:crypto.randomUUID(),text:'一起做一顿不看菜谱的早餐'},2);
 demoOperation('idea.add',{id:crypto.randomUUID(),text:'带着相机，拍一组只属于我们的日常照片'});

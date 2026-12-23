@@ -75,3 +75,63 @@ test('restored and merged idea story links reference the new real story IDs',()=
 test('only the author can remove an unfinished idea and the draw clears with it',()=>{
  const idea=crypto.randomUUID();let state=applyOperation(initialState(now),op('idea.add',{id:idea,text:'一起散步'}),a,now);state=applyOperation(state,op('idea.draw'),a,now);assert.throws(()=>applyOperation(state,op('idea.remove',{id:idea}),b,now));state=applyOperation(state,op('idea.remove',{id:idea}),a,now);assert.equal(state.dateIdeas.length,0);assert.equal(state.dateDraw,undefined);
 });
+test('distance promises, futures and tips stay shared with guarded edits and removals',()=>{
+ const pid=crypto.randomUUID(),fid=crypto.randomUUID(),tid=crypto.randomUUID();
+ let state=applyOperation(initialState(now),op('distance.add',{list:'pledges',id:pid,text:'睡前一定要说晚安'}),a,now);
+ state=applyOperation(state,op('distance.add',{list:'futures',id:fid,text:'以后在同一个城市醒来'}),b,now);
+ state=applyOperation(state,op('distance.add',{list:'distanceTips',id:tid,text:'视频时一起吃饭'}),a,now);
+ assert.equal(state.pledges[0].by,1);assert.equal(state.futures[0].by,2);
+ assert.deepEqual(state.distanceTips,[{id:tid,text:'视频时一起吃饭',by:1,createdAt:now,done:false}]);
+ state=applyOperation(state,op('distance.done',{list:'futures',id:fid,done:true}),a,now+1);assert.equal(state.futures[0].completedAt,now+1);
+ state=applyOperation(state,op('distance.done',{list:'futures',id:fid,done:false}),a,now+2);assert.equal(state.futures[0].completedAt,undefined);
+ state=applyOperation(state,op('distance.edit',{list:'pledges',id:pid,text:'每天睡前都说晚安',expected:'睡前一定要说晚安'}),b,now+3);
+ assert.equal(state.pledges[0].text,'每天睡前都说晚安');
+ assert.throws(()=>applyOperation(state,op('distance.edit',{list:'pledges',id:pid,text:'旧内容',expected:'睡前一定要说晚安'}),a,now+4),{status:409});
+ assert.throws(()=>applyOperation(state,op('distance.remove',{list:'pledges',id:pid,expected:'睡前一定要说晚安'}),a,now+5),{status:409});
+ state=applyOperation(state,op('distance.remove',{list:'distanceTips',id:tid,expected:'视频时一起吃饭'}),b,now+6);assert.equal(state.distanceTips.length,0);
+ assert.throws(()=>applyOperation(state,op('distance.add',{list:'other',id:'whatever0001',text:'哪里'}),a,now));
+ assert.throws(()=>applyOperation(state,op('distance.done',{list:'futures',id:fid}),a,now));
+ const restored=restoreState(state,a,now+7);assert.equal(restored.pledges[0].text,'每天睡前都说晚安');assert.equal(restored.futures.length,1);assert.equal(restored.distanceTips.length,0);
+ let merged=applyOperation(initialState(now),op('distance.add',{list:'distanceTips',id:crypto.randomUUID(),text:'自己的tip'}),a,now);
+ merged=applyOperation(merged,op('import',{data:state}),a,now);assert.equal(merged.distanceTips.length,1);assert.equal(merged.pledges.length,1);
+});
+test('topic box draws an open topic, marks it discussed and clears the draw on removal',()=>{
+ const t1=crypto.randomUUID(),t2=crypto.randomUUID();
+ let state=applyOperation(initialState(now),op('distance.add',{list:'topics',id:t1,text:'以后家的照片墙'}),a,now);
+ state=applyOperation(state,op('distance.add',{list:'topics',id:t2,text:'那件没聊完的事'}),b,now);
+ assert.throws(()=>applyOperation(initialState(now),op('topic.draw',{}),a,now)); // 空匣子不能抽签
+ const drawn=applyOperation(state,op('topic.draw',{}),b,now+1);assert.ok([t1,t2].includes(drawn.topicDraw.id));assert.equal(drawn.topicDraw.by,2);
+ state=applyOperation(drawn,op('distance.done',{list:'topics',id:t2,done:true}),a,now+2);assert.equal(state.topics.find(x=>x.id===t2).done,true);
+ state=applyOperation(state,op('topic.draw',{}),a,now+3);assert.equal(state.topicDraw.id,t1);
+ state=applyOperation(state,op('distance.remove',{list:'topics',id:t1,expected:'以后家的照片墙'}),a,now+4);
+ assert.equal(state.topicDraw,undefined);assert.equal(state.topics.length,1);
+ const restoredTopics=restoreState(state,a,now+5);assert.equal(restoredTopics.topics.length,1);assert.equal(restoredTopics.topics[0].done,true);
+});
+test('the second member cannot change names, start date or intro even through the API',()=>{
+ const expected={names:['你','我'],start:'',intro:''};
+ let state=applyOperation(initialState(now),op('settings',{expected,names:['LHR','ZYN'],start:'2026-11-27',intro:'山海不远'}),a,now);
+ // 成员二原样提交（值没变）可以通过，改了就会被拒绝。
+ const same={names:[...state.names],start:state.start,intro:state.intro};
+ state=applyOperation(state,op('settings',{expected:same,...same}),b,now+1);
+ assert.throws(()=>applyOperation(state,op('settings',{expected:same,names:['LHR','小诺'],start:state.start,intro:state.intro}),b,now+2),{status:403});
+ assert.throws(()=>applyOperation(state,op('settings',{expected:same,names:state.names,start:'2026-11-28',intro:state.intro}),b,now+3),{status:403});
+ assert.throws(()=>applyOperation(state,op('settings',{expected:same,names:state.names,start:state.start,intro:'偷偷改一句话'}),b,now+4),{status:403});
+ // 管理员仍然可以正常修改。
+ const after=applyOperation(state,op('settings',{expected:same,names:[...state.names],start:state.start,intro:'新的一句话'}),a,now+5);
+ assert.equal(after.intro,'新的一句话');
+});
+test('story summaries ride along with edits and conflict only when both sides provide them',()=>{
+ const sid=crypto.randomUUID();
+ let state=applyOperation(initialState(now),op('story.add',{id:sid,date:'2026-10-03',title:'第一次遇见',text:'那天的细节',summary:'我们故事的起点'}),a,now);
+ assert.equal(state.stories[0].summary,'我们故事的起点');
+ // 旧页面（不带 summary 字段）编辑时不会覆盖概述。
+ state=applyOperation(state,op('story.edit',{id:sid,expected:{title:'第一次遇见',date:'2026-10-03',text:'那天的细节'},title:'第一次遇见',date:'2026-10-03',text:'细节更新'}),b,now+1);
+ assert.equal(state.stories[0].summary,'我们故事的起点');
+ // 新页面的 expected 概述与最新不一致时提示冲突。
+ assert.throws(()=>applyOperation(state,op('story.edit',{id:sid,expected:{title:'第一次遇见',date:'2026-10-03',text:'细节更新',summary:'旧概述'},title:'第一次遇见',date:'2026-10-03',text:'细节更新',summary:'新概述'}),a,now+2),{status:409});
+ state=applyOperation(state,op('story.edit',{id:sid,expected:{title:'第一次遇见',date:'2026-10-03',text:'细节更新',summary:'我们故事的起点'},title:'第一次遇见',date:'2026-10-03',text:'细节更新',summary:'改好的概述'}),b,now+3);
+ assert.equal(state.stories[0].summary,'改好的概述');
+ assert.throws(()=>applyOperation(state,op('story.remove',{id:sid,expected:{title:'第一次遇见',date:'2026-10-03',text:'细节更新',summary:'不一样的概述'}}),a,now+4),{status:409});
+ assert.throws(()=>applyOperation(initialState(now),op('story.add',{id:'s'.repeat(8),date:'2026-10-03',title:'标题',text:'内容',summary:'x'.repeat(81)}),a,now));
+ const restored=restoreState(state,a,now+5);assert.equal(restored.stories[0].summary,'改好的概述');
+});
