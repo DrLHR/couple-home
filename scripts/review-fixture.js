@@ -47,7 +47,7 @@ demoOperation('corner.save',{nickname:'小太阳',food:'番茄炒蛋、冰西瓜
 demoOperation('room.decorate',{theme:'cream',items:['cushion','plant','rug','lamp','photo']});
 demoOperation('wish.add', { id: crypto.randomUUID(), text: '去海边看一次日出' }, 2);
 demoOperation('anniversary.add', { id: crypto.randomUUID(), date: demoDay, title: '第一次牵手' });
-demoOperation('letter.add', { id: crypto.randomUUID(), author: '小林', text: '下次散步记得和我说说，你最近最期待的事。' }, 2);
+demoOperation('letter.add', { id: crypto.randomUUID(), author: '小林', subject: '散步时的小约定', text: '下次散步记得和我说说，你最近最期待的事。' }, 2);
 
 // The production photo store is separate from the room revision. Keep blobs
 // out of JSON and only include their metadata in room snapshots and backups.

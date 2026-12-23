@@ -32,7 +32,7 @@
     if (kind === 'wish' && filter && row.done !== (filter === 'done')) return false;
     if (kind === 'story' && filter && links.has(row.id) !== (filter === 'linked')) return false;
     if (!words.length) return true;
-    const parts = kind === 'wish' ? [row.text] : [kind === 'story' ? row.title : row.author, row.text, row.date, fmt(row.date)];
+    const parts = kind === 'wish' ? [row.text] : [kind === 'story' ? row.title : row.author, kind === 'letter' ? (row.subject || '') : '', row.text, row.date, fmt(row.date)];
     const haystack = normalize(parts.join(' '));
     return words.every(word => haystack.includes(word));
   }
@@ -68,10 +68,15 @@
         <button class="remove" type="button" data-remove-wish="${id}" aria-label="移除心愿「${text}」">×</button></div>`;
     }
     const locked = sealed(row);
+    // 列表只露署名和主题；想说的话要拆开信封才看得到。
+    const subject = esc(row.subject || '一封想对你说的话');
     return `<article class="letter${locked ? ' locked' : ''}">
       <button class="remove" type="button" data-remove-letter="${id}" aria-label="移除${esc(fmt(row.date))}的信">移除</button>
       <time datetime="${esc(row.date)}">${esc(row.author)} · ${esc(fmt(row.date))}${row.openDate ? ' · ' + esc(fmt(row.openDate)) + ' 开启' : ''}</time>
-      <p>${locked ? '✉ 这封信还在等约定的那一天。' : esc(row.text)}</p></article>`;
+      ${locked
+        ? '<p class="letter-waiting">✉ 这封信还在等约定的那一天。</p>'
+        : `<button type="button" class="letter-face" data-open-letter="${id}" aria-label="拆开 ${esc(row.author)} 的信：${subject}"><span class="letter-subject">${subject}</span><span class="letter-cta">拆开信封 ♡</span></button>`}
+    </article>`;
   }
 
   function draw(kind, revealId) {
@@ -148,6 +153,12 @@
       const button = event.target.closest('[data-edit-' + kind + ']');
       if (button && needReady()) edit(kind, button.getAttribute('data-edit-' + kind));
     });
+    else list.addEventListener('click', event => {
+      const face = event.target.closest('[data-open-letter]');
+      if (!face) return;
+      const row = state.letters.find(item => item.id === face.getAttribute('data-open-letter'));
+      if (row && needReady()) openLetter(row);
+    });
   }
 
   function edit(kind, id) {
@@ -174,6 +185,46 @@
     $('#active-form input[name="' + (story ? 'title' : 'text') + '"]').focus();
   }
 
+  // 拆信：信封翻开、信纸升起，铺满大半个屏幕，慢慢读想说的话。
+  function openLetter(row) {
+    if (sealed(row)) return;
+    const overlay = document.createElement('div');
+    overlay.className = 'letter-overlay';
+    overlay.setAttribute('role', 'dialog');
+    overlay.setAttribute('aria-modal', 'true');
+    overlay.setAttribute('aria-label', '拆开 ' + row.author + ' 的信');
+    const subject = esc(row.subject || '一封想对你说的话');
+    overlay.innerHTML =
+      '<div class="envelope" aria-hidden="true"><div class="envelope-paper"></div><div class="envelope-pocket"></div><div class="envelope-flap"></div><span class="envelope-seal">♡</span></div>' +
+      `<article class="letter-read" hidden><header><small>${esc(row.author)} · ${esc(fmt(row.date))}${row.openDate ? ' · ' + esc(fmt(row.openDate)) + ' 开启' : ''}</small><h3>${subject}</h3></header>` +
+      `<div class="letter-read-body">${esc(row.text)}</div>` +
+      '<div class="letter-read-actions"><button type="button" class="primary" id="letter-reseal">收起信封 ♡</button></div></article>';
+    document.body.append(overlay);
+    const read = overlay.querySelector('.letter-read'), reseal = overlay.querySelector('#letter-reseal');
+    document.body.style.overflow = 'hidden';
+    const reduced = root.matchMedia && root.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let closing = false, timer1 = 0, timer2 = 0, timer3 = 0;
+    const showRead = () => { overlay.classList.add('is-read'); read.hidden = false; reseal.focus(); };
+    if (reduced) showRead();
+    else {
+      overlay.classList.add('is-in');
+      timer1 = setTimeout(() => overlay.classList.add('flap-open'), 300);
+      timer2 = setTimeout(() => overlay.classList.add('paper-out'), 800);
+      timer3 = setTimeout(showRead, 1250);
+    }
+    const close = () => {
+      if (closing) return; closing = true;
+      clearTimeout(timer1); clearTimeout(timer2); clearTimeout(timer3);
+      root.removeEventListener('keydown', onKey);
+      overlay.classList.remove('is-read'); overlay.classList.add('is-closing');
+      setTimeout(() => { overlay.remove(); document.body.style.overflow = ''; }, reduced ? 0 : 520);
+    };
+    const onKey = event => { if (event.key === 'Escape') close(); };
+    root.addEventListener('keydown', onKey);
+    reseal.onclick = close;
+    overlay.addEventListener('click', event => { if (event.target === overlay) close(); });
+  }
+
   // Only traverse known, shared collections. Daily answers and sealed mail are
   // outside the search corpus, including their titles, dates and result counts.
   const sources = {
@@ -193,7 +244,7 @@
     switch (kind) {
       case 'story': return [row.date, row.title, row.text];
       case 'wish': return [localDay(row.createdAt), row.text, row.done ? '已完成' : '未完成'];
-      case 'letter': return [row.date, row.author, row.text];
+      case 'letter': return [row.date, row.author, row.subject || '一封想对你说的话'];
       case 'anniversary': {
         const next = nextAnnual(row.date);
         return [row.date, row.title, '每年 · 下次 ' + fmt(next.date) + (next.days ? ' · ' + next.days + ' 天后' : ' · 今天'), next.date];
@@ -222,7 +273,8 @@
         if (kind === 'letter' && (row.locked || row.openDate > day)) continue;
         const [date, title, text, occurrence] = describe(kind, row);
         if (words.length) {
-          const full = normalize([label, date, fmt(date), title, text, occurrence].join(' '));
+          // 信件仍按正文匹配（方便想起时找到），但结果里只展示署名和主题。
+          const full = normalize([label, date, fmt(date), title, text, occurrence, ...(kind === 'letter' ? [row.text] : [])].join(' '));
           if (!words.every(word => full.includes(word))) continue;
         }
         const calendarDay = occurrence || (kind === 'calendar' ? date : '');

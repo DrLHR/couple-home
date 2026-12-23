@@ -57,7 +57,7 @@ test('memory search spans all five types, normalizes keywords, and uses UTC+8 da
   const ui = fixture({
     stories: [{ id: 'story', date: '2025-12-01', title: '冬天', text: '清晨看雪' }],
     wishes: [{ id: 'wish', text: '夏天看海', done: false, createdAt: now }],
-    letters: [{ id: 'mail', date: '2025-12-03', author: '月亮', text: '清晨看海', locked: false }],
+    letters: [{ id: 'mail', date: '2025-12-03', author: '月亮', text: '清晨看海', subject: '海边的约定', locked: false }],
     photos: [{ id: 'photo', caption: '去海边', created_at: now, ai: { category: '旅行', tags: ['清晨', 'Beach'], description: '夏天' } }],
     calendar: [{ id: 'event', date: '2025-12-04', title: '海底世界', note: '记得订票', type: 'date' }],
   });
@@ -77,9 +77,11 @@ test('memory search spans all five types, normalizes keywords, and uses UTC+8 da
   ui.search('约会 订票');
   assert.match(ui.html, /海底世界/);
   ui.search('月亮 清晨');
-  assert.match(ui.html, /清晨看海/);
+  assert.match(ui.html, /海边的约定/);
+  assert.doesNotMatch(ui.html, /清晨看海/);
   ui.search('冬天 雪', true);
-  assert.match(ui.html, /清晨看海/);
+  assert.match(ui.html, /海边的约定/);
+  assert.doesNotMatch(ui.html, /清晨看雪/);
   ui.query.oncompositionend();
   assert.match(ui.html, /清晨看雪/);
   ui.search('找不到');
@@ -104,7 +106,8 @@ test('sealed mail and daily responses are absent from all search output and coun
   ui.context.state.letters.push({ id: 'new', author: '今日署名', date: day, openDate: day, locked: false, text: '可以看了' });
   ui.search('署名');
   assert.match(ui.count, /1 \/ 1/);
-  assert.match(ui.html, /可以看了/);
+  assert.match(ui.html, /一封想对你说的话/);
+  assert.doesNotMatch(ui.html, /可以看了/);
   ui.context.state.letters.at(-1).locked = true;
   ui.journal.render();
   assert.equal(ui.html, '');

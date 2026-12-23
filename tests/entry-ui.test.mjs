@@ -50,8 +50,8 @@ test('successful first password setup opens room settings after the authenticate
   assert.equal(elements['#key-login-form'].hidden, false);
   assert.equal(elements['#forgot-password'].hidden, false);
   assert.equal(heading.innerHTML, '我的小屋<br>欢迎回来');
-  assert.match(elements['#entry-help'].textContent, /管理员/);
-  assert.match(actions.children[0].textContent, /已有小屋/);
+  assert.equal(elements['#entry-help'].textContent, '');
+  assert.match(actions.children[0].textContent, /ZYN or LHR/);
   assert.equal(actions.children[1].id, 'entry-password-settings');
   let helped = false; entry.passwordHelp = () => { helped = true; };
   actions.children[1].onclick();

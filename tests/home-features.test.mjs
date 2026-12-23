@@ -135,3 +135,27 @@ test('story summaries ride along with edits and conflict only when both sides pr
  assert.throws(()=>applyOperation(initialState(now),op('story.add',{id:'s'.repeat(8),date:'2026-10-03',title:'标题',text:'内容',summary:'x'.repeat(81)}),a,now));
  const restored=restoreState(state,a,now+5);assert.equal(restored.stories[0].summary,'改好的概述');
 });
+test('redeemed coupons are removed by the first member only and vanish from everywhere',()=>{
+ const cid=crypto.randomUUID();
+ let state=applyOperation(initialState(now),op('coupon.add',{id:cid,title:'视频夜聊券',note:''}),a,now);
+ assert.throws(()=>applyOperation(state,op('coupon.remove',{id:cid}),a,now));
+ assert.throws(()=>applyOperation(state,op('coupon.remove',{id:cid}),b,now));
+ state=applyOperation(state,op('coupon.claim',{id:cid}),b,now);
+ state=applyOperation(state,op('coupon.redeem',{id:cid}),a,now);
+ assert.throws(()=>applyOperation(state,op('coupon.remove',{id:cid}),b,now));
+ state=applyOperation(state,op('coupon.remove',{id:cid}),a,now);
+ assert.equal(state.coupons.length,0);
+ assert.throws(()=>applyOperation(state,op('coupon.remove',{id:cid}),a,now));
+ const restored=restoreState(state,a,now+1);assert.equal(restored.coupons.length,0);
+});
+test('letters keep an optional subject alongside the sealed body',()=>{
+ const lid=crypto.randomUUID();
+ let state=applyOperation(initialState(now),op('letter.add',{id:lid,author:'LHR',subject:'今晚的月亮',text:'想对你说的话',openDate:''}),a,now);
+ assert.equal(state.letters[0].subject,'今晚的月亮');
+ const old=applyOperation(initialState(now),op('letter.add',{id:'legacy001',author:'ZYN',text:'旧客户端写的信'}),b,now);
+ assert.equal(old.letters[0].subject,undefined);
+ assert.throws(()=>applyOperation(initialState(now),op('letter.add',{id:'toolong001',author:'ZYN',text:'内容',subject:'x'.repeat(41)}),a,now));
+ const restored=restoreState(state,a,now+1);
+ assert.equal(restored.letters[0].subject,'今晚的月亮');
+ assert.equal(restored.letters[0].text,'想对你说的话');
+});

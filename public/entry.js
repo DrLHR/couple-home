@@ -20,7 +20,7 @@ window.LittleDaysEntry = {
   const setup=document.querySelector('#setup-form');
   if(setup){setup.reset();setup.remove()}
   if(this.loginHeading!=null)document.querySelector('.key-login-card h1').innerHTML=this.loginHeading;
-  document.querySelector('#entry-help').textContent='身份名称可由管理员在小屋设置中修改。';
+  const help=document.querySelector('#entry-help');if(help)help.textContent='';
   document.querySelector('#key-login-form').hidden=false;
   document.querySelector('#forgot-password').hidden=false;
   this.showEntryActions({setupRequired:false});
@@ -29,7 +29,7 @@ window.LittleDaysEntry = {
   let actions=document.querySelector('#entry-actions');
   if(!actions){actions=document.createElement('div');actions.id='entry-actions';actions.className='entry-actions';document.querySelector('#key-login-form').before(actions)}
   actions.replaceChildren();
-  const status=document.createElement('p');status.className='entry-state';status.textContent=entry.setupRequired?'首次使用 · 先设置两位成员的密码':'已有小屋 · 请选择身份并登录';actions.append(status);
+  const status=document.createElement('p');status.className='entry-state';status.textContent=entry.setupRequired?'首次使用 · 先设置两位成员的密码':'ZYN or LHR ？登录一下吧';actions.append(status);
   if(!entry.setupRequired){
    const button=document.createElement('button');button.type='button';button.className='outline';button.id='entry-password-settings';button.textContent='设置 / 找回密码 ↗';
    button.onclick=()=>this.passwordHelp();actions.append(button);
