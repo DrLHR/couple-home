@@ -103,7 +103,8 @@ test('topic box draws an open topic, marks it discussed and clears the draw on r
  const drawn=applyOperation(state,op('topic.draw',{}),b,now+1);assert.ok([t1,t2].includes(drawn.topicDraw.id));assert.equal(drawn.topicDraw.by,2);
  state=applyOperation(drawn,op('distance.done',{list:'topics',id:t2,done:true}),a,now+2);assert.equal(state.topics.find(x=>x.id===t2).done,true);
  state=applyOperation(state,op('topic.draw',{}),a,now+3);assert.equal(state.topicDraw.id,t1);
- state=applyOperation(state,op('distance.remove',{list:'topics',id:t1,expected:'以后家的照片墙'}),a,now+4);
+ state=applyOperation(state,op('distance.done',{list:'topics',id:t1,done:true}),a,now+3.5);
+ state=applyOperation(state,op('distance.remove',{list:'topics',id:t1}),a,now+4);
  assert.equal(state.topicDraw,undefined);assert.equal(state.topics.length,1);
  const restoredTopics=restoreState(state,a,now+5);assert.equal(restoredTopics.topics.length,1);assert.equal(restoredTopics.topics[0].done,true);
 });
@@ -158,4 +159,45 @@ test('letters keep an optional subject alongside the sealed body',()=>{
  const restored=restoreState(state,a,now+1);
  assert.equal(restored.letters[0].subject,'今晚的月亮');
  assert.equal(restored.letters[0].text,'想对你说的话');
+});
+test('corner profiles support free-form entries with legacy migration and admin-only reset',()=>{
+ let state=applyOperation(initialState(now),op('corner.save',{nickname:'小太阳',food:'面条',surprise:'手写信'}),a,now);
+ // 旧档案第一次条目操作时自动迁移成自由条目（空字段不保留）
+ state=applyOperation(state,op('corner.entry.edit',{slot:1,id:'legacy-food',label:'喜欢的食物或口味',value:'面条和饺子',expected:{label:'喜欢的食物或口味',value:'面条'}}),b,now+1);
+ assert.equal(state.corners[1].items.length,3);
+ assert.equal(state.corners[1].items.find(x=>x.id==='legacy-food').value,'面条和饺子');
+ assert.equal(state.corners[1].nickname,undefined);
+ // 对方也能往这份档案里添加条目
+ const eid=crypto.randomUUID();
+ state=applyOperation(state,op('corner.entry.add',{slot:1,id:eid,label:'睡前的小习惯',value:'互道晚安再睡'}),b,now+2);
+ assert.equal(state.corners[1].items.at(-1).by,2);
+ // 内容有变化时提示冲突，一致时可以保存
+ assert.throws(()=>applyOperation(state,op('corner.entry.edit',{slot:1,id:eid,label:'x',value:'y',expected:{label:'睡前的小习惯',value:'不对的旧值'}}),a,now+3),{status:409});
+ state=applyOperation(state,op('corner.entry.edit',{slot:1,id:eid,label:'睡前的小习惯',value:'一定要互道晚安',expected:{label:'睡前的小习惯',value:'互道晚安再睡'}}),a,now+4);
+ state=applyOperation(state,op('corner.entry.remove',{slot:1,id:eid,expected:{label:'睡前的小习惯',value:'一定要互道晚安'}}),b,now+5);
+ assert.equal(state.corners[1].items.length,3);
+ // 清空整份档案只有成员一可以
+ assert.throws(()=>applyOperation(state,op('corner.clear',{slot:1}),b,now+6),{status:403});
+ state=applyOperation(state,op('corner.clear',{slot:1}),a,now+7);
+ assert.equal(state.corners[1],undefined);
+ // 新格式条目的备份往返
+ const backup=applyOperation(initialState(now),op('corner.entry.add',{slot:1,id:'be000001',label:'喜欢的小东西',value:'发夹'}),a,now);
+ const restored=restoreState(backup,a,now+8);
+ assert.equal(restored.corners[1].items[0].label,'喜欢的小东西');
+});
+test('discussed topics and completed ideas can only be cleaned up by the first member',()=>{
+ const tid=crypto.randomUUID(),iid=crypto.randomUUID();
+ let state=applyOperation(initialState(now),op('distance.add',{list:'topics',id:tid,text:'以后的家要几只猫'}),a,now);
+ state=applyOperation(state,op('idea.add',{id:iid,text:'去海边看日出'}),a,now);
+ // 未聊过的话题不能删；未完成且非作者的灵感不能删
+ assert.throws(()=>applyOperation(state,op('distance.remove',{list:'topics',id:tid}),a,now+1));
+ assert.throws(()=>applyOperation(state,op('idea.remove',{id:iid}),b,now+2),{status:403});
+ state=applyOperation(state,op('distance.done',{list:'topics',id:tid,done:true}),a,now+3);
+ state=applyOperation(state,op('idea.done',{id:iid}),a,now+4);
+ assert.throws(()=>applyOperation(state,op('distance.remove',{list:'topics',id:tid}),b,now+5),{status:403});
+ assert.throws(()=>applyOperation(state,op('idea.remove',{id:iid}),b,now+6),{status:403});
+ state=applyOperation(state,op('distance.remove',{list:'topics',id:tid}),a,now+7);
+ assert.equal(state.topics.length,0);
+ state=applyOperation(state,op('idea.remove',{id:iid}),a,now+8);
+ assert.equal(state.dateIdeas.length,0);
 });

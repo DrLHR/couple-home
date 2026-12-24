@@ -44,6 +44,7 @@ demoOperation('coupon.add',{id:crypto.randomUUID(),title:'一顿认真做的晚�
 demoOperation('coupon.add',{id:crypto.randomUUID(),title:'不赶时间的散步券',note:'把手机放进口袋，我们慢慢走。'});
 demoOperation('corner.save',{nickname:'小月亮',food:'热汤面、草莓、清淡一点的家常菜',avoid:'不太能吃辣，晚上少喝咖啡',surprise:'想收到一张你亲手写的小卡片'});
 demoOperation('corner.save',{nickname:'小太阳',food:'番茄炒蛋、冰西瓜',avoid:'不喜欢香菜',surprise:'一起看一场不提前知道名字的电影'},2);
+demoOperation('corner.entry.add',{slot:2,id:crypto.randomUUID(),label:'睡前的小习惯',value:'一定要互道晚安再睡'},2);
 demoOperation('room.decorate',{theme:'cream',items:['cushion','plant','rug','lamp','photo']});
 demoOperation('wish.add', { id: crypto.randomUUID(), text: '去海边看一次日出' }, 2);
 demoOperation('anniversary.add', { id: crypto.randomUUID(), date: demoDay, title: '第一次牵手' });

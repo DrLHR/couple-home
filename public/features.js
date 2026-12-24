@@ -6,20 +6,22 @@ function renderTogether(){
  renderContent('#daily-answers',row?.revealed?[1,2].map(k=>`<div class="answer-note"><strong>${esc(state.names[k-1])}</strong><p>${esc(row.answers[k]?.text)}</p></div>`).join(''):`<p class="form-help">${mine?'你已回答，等对方也写下心里话 ♡':DAILY_HINT}</p>${mine?`<div class="answer-note"><strong>我的答案</strong><p>${esc(mine.text)}</p></div>`:''}`);
  $('#answer-daily').textContent=mine?'修改我的答案 ♡':'写下我的答案 ♡';
  const ideas=state.dateIdeas||[],draw=ideas.find(x=>x.id===state.dateDraw?.id);renderContent('#drawn-idea',draw?`<span>这次一起去做</span><strong>${esc(draw.text)}</strong><small>${draw.done?'已经一起完成 ♡':'由 '+esc(state.names[(state.dateDraw.by||1)-1])+' 抽到'}</small>`:'<span>罐子里装着下一次期待</span><strong>先放入你们的第一个小点子。</strong>');
- renderContent('#shared-ideas',ideas.length?ideas.slice(-5).reverse().map(x=>`<div class="compact-row"><span>${x.done?'✓ ':''}${esc(x.text)}${x.storyId?'<small>已关联故事</small>':''}${x.photoId?'<small>已关联照片</small>':''}</span>${x.done?'':`<button class="text-button" data-finish-idea="${esc(x.id)}">完成并收藏 →</button>`}</div>`).join(''):'<p class="form-help">例如：一起做早餐、找一家小书店、夜里散一次步。</p>');
+ renderContent('#shared-ideas',ideas.length?ideas.slice(-5).reverse().map(x=>`<div class="compact-row"><span>${x.done?'✓ ':''}${esc(x.text)}${x.storyId?'<small>已关联故事</small>':''}${x.photoId?'<small>已关联照片</small>':''}</span>${x.done?(me?.canManagePasswords?`<button class="text-button" data-idea-remove-done="${esc(x.id)}">删除</button>`:''):`<button class="text-button" data-finish-idea="${esc(x.id)}">完成并收藏 →</button>`}</div>`).join(''):'<p class="form-help">例如：一起做早餐、找一家小书店、夜里散一次步。</p>');
  document.querySelectorAll('[data-finish-idea]').forEach(b=>b.onclick=()=>finishIdea(b.dataset.finishIdea));
+ document.querySelectorAll('[data-idea-remove-done]').forEach(b=>b.onclick=()=>confirmIdeaRemove(b.dataset.ideaRemoveDone));
  // 话题抽签匣：想聊却没空聊的话题攒起来，见面抽一张当面聊。
  const topics=state.topics||[],topicDraw=topics.find(x=>x.id===state.topicDraw?.id);
  renderContent('#drawn-topic',topicDraw?`<span>这次聊聊</span><strong>${esc(topicDraw.text)}</strong><small>${topicDraw.done?'已经聊过啦 ♡':'由 '+esc(state.names[(state.topicDraw.by||1)-1])+' 抽到'}</small>`:'<span>匣子里装着想和你说的话</span><strong>先放入你们想聊的第一个话题。</strong>');
- renderContent('#topic-list',topics.length?topics.slice(-5).reverse().map(x=>`<div class="compact-row"><span>${x.done?'✓ ':''}${esc(x.text)}</span>${x.done?'':`<button class="text-button" data-topic-done="${esc(x.id)}">聊过了 ✓</button>`}</div>`).join(''):'<p class="form-help">例如：我们以后的家要几只猫、那件一直没聊完的事。</p>');
+ renderContent('#topic-list',topics.length?topics.slice(-5).reverse().map(x=>`<div class="compact-row"><span>${x.done?'✓ ':''}${esc(x.text)}</span>${x.done?(me?.canManagePasswords?`<button class="text-button" data-topic-remove="${esc(x.id)}">删除</button>`:''):`<button class="text-button" data-topic-done="${esc(x.id)}">聊过了 ✓</button>`}</div>`).join(''):'<p class="form-help">例如：我们以后的家要几只猫、那件一直没聊完的事。</p>');
  document.querySelectorAll('[data-topic-done]').forEach(b=>b.onclick=async()=>{if(!needReady())return;b.disabled=true;try{await mutate('distance.done',{list:'topics',id:b.dataset.topicDone,done:true});toast('这个话题，我们聊过啦 ♡')}catch(e){toast(e.message);b.disabled=false}});
+ document.querySelectorAll('[data-topic-remove]').forEach(b=>b.onclick=()=>confirmTopicRemove(b.dataset.topicRemove));
  const allEvents=(state.calendar||[]).filter(e=>e.date>=today()).sort((a,b)=>a.date.localeCompare(b.date)),meeting=allEvents.find(e=>e.type==='meet');renderContent('#meeting-countdown',meeting?`<span>距离「${esc(meeting.title)}」</span><strong>${daynum(meeting.date)-daynum(today())===0?'就是今天':daynum(meeting.date)-daynum(today())+' 天'}</strong>`:'<span>宝宝我们一个在天津，一个在上海，每一次见面，每一次纪念，都值得期待。</span>');
  renderSharedCalendar();
  renderContent('#coupon-list',(state.coupons||[]).length?[...state.coupons].reverse().map(c=>`<article class="little-coupon ${c.status==='redeemed'?'redeemed':''}"><small>${esc(state.names[c.from-1])} → ${esc(state.names[c.to-1])}</small><h4>${esc(c.title)}</h4><p>${esc(c.note)}</p><div><span>${{available:'等待领取',claimed:'已领取 · 等一起兑现',redeemed:'已兑现 ♡'}[c.status]||''}</span>${c.status==='available'&&c.to===me?.slot?`<button class="text-button" data-claim-coupon="${esc(c.id)}">收下这份心意 →</button>`:c.status==='claimed'&&c.from===me?.slot?`<button class="text-button" data-redeem-coupon="${esc(c.id)}">我们已兑现 ✓</button>`:''}${c.status==='redeemed'&&me?.canManagePasswords?`<button class="text-button" data-remove-coupon="${esc(c.id)}">删除</button>`:''}</div></article>`).join(''):'<p class="form-help">第一张小券，想送对方什么？</p>');
  for(const b of document.querySelectorAll('[data-remove-coupon]'))b.onclick=()=>confirmCouponRemove(b.dataset.removeCoupon);
  for(const [attribute,kind]of [['claim','coupon.claim'],['redeem','coupon.redeem']])document.querySelectorAll(`[data-${attribute}-coupon]`).forEach(b=>b.onclick=async()=>{b.disabled=true;try{await mutate(kind,{id:b.dataset[attribute+'Coupon']});toast('这份心意已经同步 ♡')}catch(e){toast(e.message);b.disabled=false}});
  renderPetRoom(roomPreview||state.pet.room||{theme:'cream',items:['cushion']});$('#room-unlocks').textContent=`已解锁 ${ROOM_DECOR.filter(x=>state.pet.xp>=x[3]).length} / ${ROOM_DECOR.length} 件装饰 · 共同成长值 ${state.pet.xp}`;
- renderContent('#private-corners',[1,2].map(k=>{const c=state.corners?.[k];return `<div class="corner-profile"><strong>${esc(state.names[k-1])}${k===me?.slot?'（我）':''}</strong>${c?`<dl><dt>专属昵称</dt><dd>${esc(c.nickname)}</dd><dt>喜欢的味道</dt><dd>${esc(c.food||'还没写')}</dd><dt>想被照顾的小忌口</dt><dd>${esc(c.avoid||'还没写')}</dd><dt>小小惊喜愿望</dt><dd>${esc(c.surprise||'还没写')}</dd></dl>`:'<p class="form-help">等你亲自写下自己的小习惯。</p>'}</div>`}).join(''));
+ renderPrivateCorners();
  if(!$('#memory-month').value)$('#memory-month').value=today().slice(0,7);$('#memory-month').max=today().slice(0,7);
  renderBookContents();
 }
@@ -140,9 +142,23 @@ function confirmCouponRemove(cid){
   finally{ok.disabled=false}
  };
 }
+function confirmTopicRemove(tid){
+ const row=(state.topics||[]).find(x=>x.id===tid);if(!row)return;
+ modal('把这条聊过的话题收走吗？','<p class="answer-note">'+esc(row.text)+'</p><p class="form-help">已经聊过啦，删掉让匣子更清爽。删除后不会出现在任何地方，也没办法恢复。</p><div class="form-actions"><button class="outline" id="topic-keep">留下它</button><button class="primary" id="topic-remove-ok">确认删除</button></div>');
+ $('#topic-keep').onclick=close;
+ const ok=$('#topic-remove-ok');
+ ok.onclick=async()=>{if(ok.disabled)return;ok.disabled=true;$('#modal').dataset.busy='1';
+  try{await mutate('distance.remove',{list:'topics',id:tid});$('#modal').dataset.busy='0';close();toast('收好啦，这个话题我们聊过了 ♡')}
+  catch(err){$('#modal').dataset.busy='0';if(!err.stale)toast(err.message)}finally{ok.disabled=false}};
+}
+function confirmIdeaRemove(iid){
+ const row=(state.dateIdeas||[]).find(x=>x.id===iid);if(!row)return;
+ if(!confirm(row.done?'把这条已完成的灵感删除吗？它不会再出现在任何地方。':'移除自己写下的这个未完成灵感吗？'))return;
+ mutate('idea.remove',{id:iid}).catch(e=>toast(e.message));
+}
 $('#add-topic').onclick=()=>{if(!needReady())return;modal('往抽签匣里，放一个话题');form(field('想和对方聊什么？','text','text','','required maxlength="200" placeholder="一直想聊却总被日常打断的那件事"'),async d=>{await mutate('distance.add',{list:'topics',id:uid(),text:d.get('text')});close();toast('这个话题放进匣子了，见面抽到就聊 ♡')})};
 $('#draw-topic').onclick=async()=>{if(!needReady())return;try{await mutate('topic.draw',{});toast('抽到啦，见面记得当面聊哦 ♡')}catch(e){toast(e.message)}};
-function allSharedIdeas(){if(!needReady())return;modal('灵感罐里的每一次期待','<label class="form-field">查看<select id="idea-filter"><option value="open">还想一起做的</option><option value="done">已经一起完成的</option><option value="all">全部灵感</option></select></label><div id="all-idea-list"></div>');const paint=()=>{const filter=$('#idea-filter').value,ideas=[...(state.dateIdeas||[])].reverse().filter(x=>filter==='all'||(filter==='done'?x.done:!x.done));$('#all-idea-list').innerHTML=ideas.length?ideas.map(x=>`<article class="answer-note"><p>${esc(x.text)}</p><small>${esc(state.names[x.by-1])}放入 · ${x.done?'已完成':'待一起实现'}</small><div class="feature-toolbar"><button class="text-button" data-manage-idea="${esc(x.id)}">${x.done?'查看或调整回忆关联 →':'完成并关联回忆 →'}</button>${!x.done&&x.by===me.slot?`<button class="text-button" data-remove-idea="${esc(x.id)}">移除这个灵感</button>`:''}</div>${x.done?`<button class="text-button" data-view-idea="${esc(x.id)}">翻开这段回忆 ♡</button>`:''}</article>`).join(''):'<p class="form-help">这个分类还没有灵感，去放入一个新的期待吧。</p>';document.querySelectorAll('[data-manage-idea]').forEach(b=>b.onclick=()=>{close();finishIdea(b.dataset.manageIdea)});document.querySelectorAll('[data-view-idea]').forEach(b=>b.onclick=()=>{const idea=state.dateIdeas.find(x=>x.id===b.dataset.viewIdea),story=state.stories.find(x=>x.id===idea.storyId),photo=state.photos.find(x=>x.id===idea.photoId);close();modal('那次，我们一起',`<h3>${esc(idea.text)}</h3>${story?`<article class="answer-note"><small>${esc(story.date)}</small><h4>${esc(story.title)}</h4><p>${esc(story.text)}</p></article>`:''}${photo?`<img class="upload-preview" data-photo-id="${esc(photo.id)}" src="${photoSource(photo.id)}" alt="${esc(photo.caption)}"><p>${esc(photo.caption)}</p>`:''}${!story&&!photo?'<p class="form-help">这段约会还没有可查看的故事或照片，可以返回灵感罐补充关联。</p>':''}`);loadPagesPhotos()});document.querySelectorAll('[data-remove-idea]').forEach(b=>b.onclick=async()=>{if(!confirm('移除自己写下的这个未完成灵感吗？'))return;try{await mutate('idea.remove',{id:b.dataset.removeIdea});paint()}catch(e){toast(e.message)}})};$('#idea-filter').onchange=paint;paint()}
+function allSharedIdeas(){if(!needReady())return;modal('灵感罐里的每一次期待','<label class="form-field">查看<select id="idea-filter"><option value="open">还想一起做的</option><option value="done">已经一起完成的</option><option value="all">全部灵感</option></select></label><div id="all-idea-list"></div>');const paint=()=>{const filter=$('#idea-filter').value,ideas=[...(state.dateIdeas||[])].reverse().filter(x=>filter==='all'||(filter==='done'?x.done:!x.done));$('#all-idea-list').innerHTML=ideas.length?ideas.map(x=>`<article class="answer-note"><p>${esc(x.text)}</p><small>${esc(state.names[x.by-1])}放入 · ${x.done?'已完成':'待一起实现'}</small><div class="feature-toolbar"><button class="text-button" data-manage-idea="${esc(x.id)}">${x.done?'查看或调整回忆关联 →':'完成并关联回忆 →'}</button>${!x.done&&x.by===me.slot?`<button class="text-button" data-remove-idea="${esc(x.id)}">移除这个灵感</button>`:''}${x.done&&me?.canManagePasswords?`<button class="text-button" data-remove-idea="${esc(x.id)}">删除这条灵感</button>`:''}</div>${x.done?`<button class="text-button" data-view-idea="${esc(x.id)}">翻开这段回忆 ♡</button>`:''}</article>`).join(''):'<p class="form-help">这个分类还没有灵感，去放入一个新的期待吧。</p>';document.querySelectorAll('[data-manage-idea]').forEach(b=>b.onclick=()=>{close();finishIdea(b.dataset.manageIdea)});document.querySelectorAll('[data-view-idea]').forEach(b=>b.onclick=()=>{const idea=state.dateIdeas.find(x=>x.id===b.dataset.viewIdea),story=state.stories.find(x=>x.id===idea.storyId),photo=state.photos.find(x=>x.id===idea.photoId);close();modal('那次，我们一起',`<h3>${esc(idea.text)}</h3>${story?`<article class="answer-note"><small>${esc(story.date)}</small><h4>${esc(story.title)}</h4><p>${esc(story.text)}</p></article>`:''}${photo?`<img class="upload-preview" data-photo-id="${esc(photo.id)}" src="${photoSource(photo.id)}" alt="${esc(photo.caption)}"><p>${esc(photo.caption)}</p>`:''}${!story&&!photo?'<p class="form-help">这段约会还没有可查看的故事或照片，可以返回灵感罐补充关联。</p>':''}`);loadPagesPhotos()});document.querySelectorAll('[data-remove-idea]').forEach(b=>b.onclick=async()=>{const row=state.dateIdeas.find(y=>y.id===b.dataset.removeIdea);if(!confirm(row?.done?'把这条已完成的灵感删除吗？它不会再出现在任何地方。':'移除自己写下的这个未完成灵感吗？'))return;try{await mutate('idea.remove',{id:b.dataset.removeIdea});paint()}catch(e){toast(e.message)}})};$('#idea-filter').onchange=paint;paint()}
 $('#all-shared-ideas').onclick=allSharedIdeas;
 $('#add-shared-idea').onclick=()=>{if(!needReady())return;modal('往灵感罐里，放一点期待');form(field('下次想一起做什么？','text','text','','required maxlength="150" placeholder="一起逛一家从未去过的小书店"'),async d=>{await mutate('idea.add',{id:uid(),text:d.get('text')});close();toast('一个新的期待，放进罐子了 ♡')})};
 $('#draw-shared-idea').onclick=async()=>{if(!needReady())return;try{await mutate('idea.draw',{});toast('就选这一个，一起去吧 ♡')}catch(e){toast(e.message)}};
@@ -204,7 +220,57 @@ if (monthPicker) monthPicker.onchange = () => {
 };
 $('#add-calendar').onclick = () => calendarForm();
 $('#add-coupon').onclick=()=>{if(!needReady())return;modal('做一张，只送给你的小券');form(field('小券的名字','title','text','','required maxlength="40" placeholder="一个长长的拥抱券"')+'<label class="form-field">怎么兑现这份心意？<textarea name="note" maxlength="300" placeholder="等你愿意的时候，我们一起兑现。"></textarea></label><p class="form-help">送给另一位成员。对方领取后，由送出的人确认兑现；不涉及付费或金钱交易。</p>',async d=>{await mutate('coupon.add',{id:uid(),...Object.fromEntries(d)});close();toast('这份心意，已经送到小屋里 ♡')})};
-$('#edit-corner').onclick=()=>{if(!needReady())return;const c=state.corners?.[me.slot]||{};modal('让对方更懂我的小习惯');form('<p class="form-help">这个档案两个人都能看见，但只有你能编辑自己的那一份。</p>'+field('希望对方怎样叫我','nickname','text',c.nickname||state.names[me.slot-1],'required maxlength="30"')+field('喜欢的食物或口味','food','text',c.food||'','maxlength="200"')+field('忌口和希望被照顾的习惯','avoid','text',c.avoid||'','maxlength="200"')+'<label class="form-field">想收到的小惊喜<textarea name="surprise" maxlength="500">'+esc(c.surprise||'')+'</textarea></label>',async d=>{await mutate('corner.save',Object.fromEntries(d));close();toast('谢谢你，把这些小习惯告诉我 ♡')})};
+// 小档案：自由条目，两个人都能写自己和对方的；整份清空只有管理员。
+const CORNER_LEGACY=[['nickname','希望对方怎样叫我'],['food','喜欢的食物或口味'],['avoid','忌口和希望被照顾的习惯'],['surprise','想收到的小惊喜']];
+const CORNER_LABELS=['希望对方怎样叫我','喜欢的食物或口味','忌口和希望被照顾的习惯','想收到的小惊喜','最近的小心愿','压力大时想被怎样对待','睡前的小习惯'];
+function cornerEntries(profile){
+ if(Array.isArray(profile?.items))return profile.items;
+ if(!profile||typeof profile!=='object')return [];
+ return CORNER_LEGACY.filter(([key])=>profile[key]).map(([key,label])=>({id:'legacy-'+key,label,value:profile[key],by:0}));
+}
+function renderPrivateCorners(){
+ const admin=me?.canManagePasswords;
+ renderContent('#private-corners',[1,2].map(k=>{
+  const entries=cornerEntries(state.corners?.[k]);
+  return `<div class="corner-profile"><div class="corner-head"><strong>${esc(state.names[k-1])}${k===me?.slot?'（我）':''}</strong><span class="corner-tools"><button class="text-button" data-corner-add="${k}">＋ 添加一条</button>${admin&&entries.length?`<button class="text-button" data-corner-clear="${k}">清空档案</button>`:''}</span></div>${entries.length?`<dl>${entries.map(e=>`<div class="corner-entry"><dt>${esc(e.label)}</dt><dd><span>${esc(e.value)}</span><span class="corner-entry-tools"><button class="text-button" data-corner-edit="${k}:${esc(e.id)}">编辑</button><button class="text-button" data-corner-remove="${k}:${esc(e.id)}">删除</button></span></dd></div>`).join('')}</dl>`:'<p class="form-help">这份小档案还空着，写下第一条吧 ♡</p>'}</div>`;
+ }).join(''));
+ document.querySelectorAll('[data-corner-add]').forEach(b=>b.onclick=()=>cornerEntryForm(Number(b.dataset.cornerAdd)));
+ document.querySelectorAll('[data-corner-edit]').forEach(b=>b.onclick=()=>{const [slot,id]=String(b.dataset.cornerEdit).split(':');const e=cornerEntries(state.corners?.[slot]).find(x=>x.id===id);if(e)cornerEntryForm(Number(slot),e)});
+ document.querySelectorAll('[data-corner-remove]').forEach(b=>b.onclick=()=>{const [slot,id]=String(b.dataset.cornerRemove).split(':');confirmCornerRemove(Number(slot),id)});
+ document.querySelectorAll('[data-corner-clear]').forEach(b=>b.onclick=()=>confirmCornerClear(Number(b.dataset.cornerClear)));
+}
+function cornerEntryForm(slot,entry){
+ if(!needReady())return;
+ modal((entry?'修改 ':'写进 ')+state.names[slot-1]+' 的小档案');
+ form('<p class="form-help">两个人都可以写这里哦。条目名称随你定，写下让彼此更懂你的小事吧 ♡</p>'+
+  field('这一条叫什么','label','text',entry?.label||'','required maxlength="30" list="corner-labels"')+
+  '<datalist id="corner-labels">'+CORNER_LABELS.map(x=>`<option value="${esc(x)}">`).join('')+'</datalist>'+
+  `<label class="form-field">内容<textarea name="value" required maxlength="500" placeholder="想到什么就写什么">${esc(entry?.value||'')}</textarea></label>`,
+  async d=>{
+   const label=d.get('label'),value=d.get('value');
+   if(entry)await mutate('corner.entry.edit',{slot,id:entry.id,label,value,expected:{label:entry.label,value:entry.value}});
+   else await mutate('corner.entry.add',{slot,id:uid(),label,value});
+   close();toast(entry?'这一条改好啦 ♡':'又多了一条小档案 ♡');
+  });
+}
+function confirmCornerRemove(slot,id){
+ const e=cornerEntries(state.corners?.[slot]).find(x=>x.id===id);if(!e)return;
+ modal('删除这一条小档案？','<p class="answer-note">'+esc(e.label)+'：'+esc(e.value)+'</p><p class="form-help">删除后会同步到两台设备，想好了再删哦。</p><div class="form-actions"><button class="outline" id="corner-keep">留下它</button><button class="primary" id="corner-remove-ok">确认删除</button></div>');
+ $('#corner-keep').onclick=close;
+ const ok=$('#corner-remove-ok');
+ ok.onclick=async()=>{if(ok.disabled)return;ok.disabled=true;$('#modal').dataset.busy='1';
+  try{await mutate('corner.entry.remove',{slot,id,expected:{label:e.label,value:e.value}});$('#modal').dataset.busy='0';close();toast('已删除')}
+  catch(err){$('#modal').dataset.busy='0';if(!err.stale)toast(err.message)}finally{ok.disabled=false}};
+}
+function confirmCornerClear(slot){
+ modal('把 '+state.names[slot-1]+' 的整份小档案清空？','<p class="form-help">清空后会恢复到最初的样子，一条都不剩，没办法恢复哦。</p><div class="form-actions"><button class="outline" id="corner-keep">先留着</button><button class="primary" id="corner-clear-ok">确认清空</button></div>');
+ $('#corner-keep').onclick=close;
+ const ok=$('#corner-clear-ok');
+ ok.onclick=async()=>{if(ok.disabled)return;ok.disabled=true;$('#modal').dataset.busy='1';
+  try{await mutate('corner.clear',{slot});$('#modal').dataset.busy='0';close();toast('档案已清空，随时重新开始 ♡')}
+  catch(err){$('#modal').dataset.busy='0';if(!err.stale)toast(err.message)}finally{ok.disabled=false}};
+}
+$('#edit-corner').onclick=()=>cornerEntryForm(me?.slot||1);
 let roomPreview=null;
 function roomDecorations(room) {
  return ROOM_DECOR.filter(([id])=>room.items.includes(id)).map(([id,name])=>{
