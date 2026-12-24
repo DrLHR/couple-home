@@ -196,8 +196,8 @@
     const subject = esc(row.subject || '一封想对你说的话');
     overlay.innerHTML =
       '<div class="envelope" aria-hidden="true"><div class="envelope-paper"></div><div class="envelope-pocket"></div><div class="envelope-flap"></div><span class="envelope-seal">♡</span></div>' +
-      `<article class="letter-read" hidden><header><small>${esc(row.author)} · ${esc(fmt(row.date))}${row.openDate ? ' · ' + esc(fmt(row.openDate)) + ' 开启' : ''}</small><h3>${subject}</h3></header>` +
-      `<div class="letter-read-body">${esc(row.text)}</div>` +
+      `<article class="letter-read" hidden><header><h3>${subject}</h3></header>` +
+      `<div class="letter-read-body">${esc(row.text)}<footer class="letter-sign">— ${esc(row.author)}<small>${esc(fmt(row.date))}${row.openDate ? ' · ' + esc(fmt(row.openDate)) + ' 开启' : ''}</small></footer></div>` +
       '<div class="letter-read-actions"><button type="button" class="primary" id="letter-reseal">收起信封 ♡</button></div></article>';
     document.body.append(overlay);
     const read = overlay.querySelector('.letter-read'), reseal = overlay.querySelector('#letter-reseal');
